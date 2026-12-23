@@ -7,34 +7,96 @@
 <title>Character Growth</title>
 
 <style>
+* {
+  box-sizing: border-box;
+}
+
 body {
   background: #f2e6fa;
   font-family: Arial, sans-serif;
   text-align: center;
-  padding: 25px;
+  padding: 18px;
+  margin: 0;
   color: #79528f;
+}
+
+h1 {
+  font-size: 29px;
+}
+
+#date {
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+#cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  max-width: 550px;
+  margin: 25px auto;
 }
 
 .card {
-  background: #79b98a;
-  width: 180px;
-  height: 240px;
+  width: 100%;
+  min-height: 190px;
   border: none;
   border-radius: 20px;
-  margin: 25px auto;
+  padding: 15px;
   color: #26352b;
-  font-size: 22px;
-  box-shadow: 0 5px 15px #00000020;
-  cursor: pointer;
+  font-size: 18px;
+  box-shadow: 0 5px 12px #00000018;
+  overflow-wrap: anywhere;
 }
 
-.undo {
+.card:active {
+  transform: scale(0.96);
+}
+
+button {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.small {
   background: white;
   color: #79528f;
-  padding: 12px 25px;
+  padding: 10px;
   border: none;
   border-radius: 12px;
+  margin-top: 8px;
+  font-size: 14px;
+  width: 100%;
+}
+
+button:disabled {
+  opacity: 0.45;
+}
+
+.add {
+  background: #a77bc5;
+  color: white;
+  border: none;
+  border-radius: 15px;
+  padding: 16px;
+  font-size: 17px;
+  width: 100%;
+  max-width: 550px;
+}
+
+input {
+  width: 100%;
+  max-width: 550px;
+  padding: 15px;
+  margin: 12px 0;
+  border: 1px solid #c5a7da;
+  border-radius: 12px;
   font-size: 16px;
+}
+
+#message {
+  font-size: 13px;
+  margin-top: 20px;
 }
 </style>
 </head>
@@ -43,26 +105,25 @@ body {
 
 <h1>My Character Growth</h1>
 <p>A little better every day.</p>
+<p id="date"></p>
 
 <h2>Today's Character Cards</h2>
 
-<button class="card" id="card" onclick="turnCard()">
-  My Language
-  <br><br>
-  <span id="status">Green</span>
-  <br><br>
-  Tap to turn
-</button>
+<div id="cards"></div>
 
-<p id="counter">Card turns today: 0</p>
+<form id="addForm">
+  <input id="categoryName"
+    placeholder="Name your new category"
+    maxlength="80"
+    required>
+  <button class="add" type="submit">
+    + Add Character Category
+  </button>
+</form>
 
-<button class="undo" onclick="undoTurn()">
-  Undo Last Turn
-</button>
+<p id="message" role="status"></p>
 
 <script>
-let count = 0;
-
 const colors = [
   "#79b98a",
   "#e5cd55",
@@ -77,25 +138,165 @@ const names = [
   "Red"
 ];
 
-function updateCard() {
-  let level = Math.min(count, 3);
+const storageKey = "characterGrowth_v2";
 
-  document.getElementById("card").style.background = colors[level];
+let data = {
+  categories: [
+    { id: "language", name: "My Language" }
+  ],
+  history: {}
+};
 
-  document.getElementById("status").textContent = names[level];
+let storageError = false;
 
-  document.getElementById("counter").textContent =
-    "Card turns today: " + count;
+try {
+  const saved = localStorage.getItem(storageKey);
+  if (saved) {
+    data = JSON.parse(saved);
+  }
+} catch (error) {
+  storageError = true;
 }
 
-function turnCard() {
-  count++;
-  updateCard();
+function today() {
+  const d = new Date();
+  return d.getFullYear() + "-" +
+    String(d.getMonth() + 1).padStart(2, "0") + "-" +
+    String(d.getDate()).padStart(2, "0");
 }
 
-function undoTurn() {
-  count = Math.max(0, count - 1);
-  updateCard();
+let displayedDay = today();
+
+function save() {
+  const message = document.getElementById("message");
+
+  if (storageError) {
+    message.textContent =
+      "Storage unavailable. Progress may not be saved.";
+    return;
+  }
+
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(data));
+    message.textContent = "Progress saved on this device.";
+  } catch (error) {
+    message.textContent =
+      "Unable to save progress on this device.";
+  }
+}
+
+function getCount(id) {
+  return data.history[today()]?.[id] ?? 0;
+}
+
+function setCount(id, count) {
+  const day = today();
+
+  if (!data.history[day]) {
+    data.history[day] = {};
+  }
+
+  data.history[day][id] = Math.max(0, count);
+  save();
+  render();
+}
+
+function render() {
+  displayedDay = today();
+
+  document.getElementById("date").textContent =
+    new Date().toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric"
+    });
+
+  const container = document.getElementById("cards");
+  container.replaceChildren();
+
+  data.categories.forEach(category => {
+    const count = getCount(category.id);
+    const level = Math.min(count, 3);
+
+    const wrapper = document.createElement("div");
+    const card = document.createElement("button");
+
+    card.className = "card";
+    card.style.background = colors[level];
+    card.style.whiteSpace = "pre-line";
+
+    card.textContent =
+      category.name + "\n\n" +
+      names[level] + "\n\n" +
+      count + " card turns\n\nTap to turn";
+
+    card.onclick = () => {
+      setCount(category.id, getCount(category.id) + 1);
+    };
+
+    const undo = document.createElement("button");
+    undo.className = "small";
+    undo.textContent = "Undo Turn";
+    undo.disabled = count === 0;
+
+    undo.onclick = () => {
+      setCount(category.id, getCount(category.id) - 1);
+    };
+
+    wrapper.append(card, undo);
+
+    const tracked =
+      data.history[today()]?.[category.id] !== undefined;
+
+    if (!tracked) {
+      const confirm = document.createElement("button");
+      confirm.className = "small";
+      confirm.textContent = "Record Green Day";
+
+      confirm.onclick = () => {
+        setCount(category.id, getCount(category.id));
+      };
+
+      wrapper.append(confirm);
+    }
+
+    container.append(wrapper);
+  });
+}
+
+document.getElementById("addForm")
+  .addEventListener("submit", event => {
+    event.preventDefault();
+
+    const input = document.getElementById("categoryName");
+    const name = input.value.trim();
+
+    if (!name) return;
+
+    data.categories.push({
+      id: crypto.randomUUID(),
+      name: name
+    });
+
+    input.value = "";
+    save();
+    render();
+  });
+
+function checkDay() {
+  if (displayedDay !== today()) render();
+}
+
+window.addEventListener("focus", checkDay);
+document.addEventListener("visibilitychange", checkDay);
+setInterval(checkDay, 1000);
+
+render();
+
+if (storageError) {
+  document.getElementById("message").textContent =
+    "Storage unavailable. Progress may not be saved.";
 }
 </script>
 
