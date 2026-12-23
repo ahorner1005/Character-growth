@@ -37,20 +37,26 @@ h1 {
   margin: 25px auto;
 }
 
+.wrapper {
+  position: relative;
+  min-width: 0;
+}
+
 .card {
   width: 100%;
-  min-height: 190px;
+  min-height: 210px;
   border: none;
   border-radius: 20px;
-  padding: 15px;
+  padding: 35px 12px 15px;
   color: #26352b;
   font-size: 18px;
   box-shadow: 0 5px 12px #00000018;
   overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 .card:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 button {
@@ -61,16 +67,24 @@ button {
 .small {
   background: white;
   color: #79528f;
-  padding: 10px;
+  padding: 11px 5px;
   border: none;
   border-radius: 12px;
   margin-top: 8px;
   font-size: 14px;
   width: 100%;
+  min-height: 42px;
 }
 
 button:disabled {
   opacity: 0.45;
+  cursor: default;
+}
+
+.recorded:disabled {
+  background: #ddeee1;
+  color: #376c45;
+  opacity: 1;
 }
 
 .add {
@@ -82,6 +96,19 @@ button:disabled {
   font-size: 17px;
   width: 100%;
   max-width: 550px;
+  margin-top: 10px;
+}
+
+.secondary {
+  background: white;
+  color: #79528f;
+  border: 1px solid #c5a7da;
+  border-radius: 12px;
+  padding: 14px;
+  width: 100%;
+  max-width: 550px;
+  margin-top: 15px;
+  font-size: 15px;
 }
 
 input {
@@ -94,9 +121,92 @@ input {
   font-size: 16px;
 }
 
+.menuButton {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  border: none;
+  border-radius: 10px;
+  background: #ffffff60;
+  color: #26352b;
+  width: 38px;
+  height: 34px;
+  font-size: 23px;
+  line-height: 1;
+  z-index: 2;
+}
+
+.menu {
+  position: absolute;
+  right: 5px;
+  top: 46px;
+  width: 155px;
+  max-width: 100%;
+  padding: 6px;
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 5px 20px #00000035;
+  z-index: 10;
+}
+
+.menu[hidden] {
+  display: none;
+}
+
+.menu button {
+  display: block;
+  width: 100%;
+  background: white;
+  color: #79528f;
+  border: none;
+  padding: 12px 8px;
+  text-align: left;
+  font-size: 14px;
+  border-radius: 8px;
+}
+
+.menu button:active {
+  background: #f2e6fa;
+}
+
+.menu .danger {
+  color: #b93848;
+  border-top: 1px solid #eeeeee;
+}
+
+#archivedSection {
+  max-width: 550px;
+  margin: 25px auto;
+  background: #ffffff80;
+  border-radius: 15px;
+  padding: 15px;
+}
+
+.archivedItem {
+  background: white;
+  border-radius: 12px;
+  padding: 15px;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+
+.archivedItem button {
+  border: none;
+  background: #eee1f6;
+  color: #79528f;
+  padding: 10px 15px;
+  border-radius: 9px;
+  margin: 8px 4px 0;
+}
+
+.archivedItem .danger {
+  background: #f9e1e4;
+  color: #b93848;
+}
+
 #message {
   font-size: 13px;
-  margin-top: 20px;
+  margin: 20px 0;
 }
 </style>
 </head>
@@ -115,11 +225,26 @@ input {
   <input id="categoryName"
     placeholder="Name your new category"
     maxlength="80"
+    aria-label="New category name"
     required>
+
   <button class="add" type="submit">
     + Add Character Category
   </button>
 </form>
+
+<button class="secondary" id="recordAll">
+  Record All Remaining Green Cards
+</button>
+
+<button class="secondary" id="archiveToggle">
+  View Archived Categories
+</button>
+
+<div id="archivedSection" hidden>
+  <h3>Archived Categories</h3>
+  <div id="archivedList"></div>
+</div>
 
 <p id="message" role="status"></p>
 
@@ -151,8 +276,17 @@ let storageError = false;
 
 try {
   const saved = localStorage.getItem(storageKey);
+
   if (saved) {
-    data = JSON.parse(saved);
+    const parsed = JSON.parse(saved);
+
+    if (!Array.isArray(parsed.categories) ||
+        !parsed.history ||
+        typeof parsed.history !== "object") {
+      throw new Error("Invalid saved data");
+    }
+
+    data = parsed;
   }
 } catch (error) {
   storageError = true;
@@ -160,33 +294,41 @@ try {
 
 function today() {
   const d = new Date();
+
   return d.getFullYear() + "-" +
     String(d.getMonth() + 1).padStart(2, "0") + "-" +
     String(d.getDate()).padStart(2, "0");
 }
 
 let displayedDay = today();
+let showArchived = false;
 
 function save() {
   const message = document.getElementById("message");
 
   if (storageError) {
     message.textContent =
-      "Storage unavailable. Progress may not be saved.";
+      "Unable to read existing storage. Saved data has not been overwritten.";
     return;
   }
 
   try {
     localStorage.setItem(storageKey, JSON.stringify(data));
-    message.textContent = "Progress saved on this device.";
+
+    message.textContent =
+      "Progress saved on this device.";
   } catch (error) {
     message.textContent =
-      "Unable to save progress on this device.";
+      "Unable to save. Your latest changes may be lost.";
   }
 }
 
 function getCount(id) {
   return data.history[today()]?.[id] ?? 0;
+}
+
+function isRecorded(id) {
+  return data.history[today()]?.[id] !== undefined;
 }
 
 function setCount(id, count) {
@@ -197,8 +339,141 @@ function setCount(id, count) {
   }
 
   data.history[day][id] = Math.max(0, count);
+
   save();
   render();
+}
+
+function renameCategory(id) {
+  const category = data.categories.find(c => c.id === id);
+
+  if (!category) return;
+
+  const name = prompt(
+    "Enter the new category name:",
+    category.name
+  );
+
+  if (name === null || !name.trim()) return;
+
+  category.name = name.trim().slice(0, 80);
+
+  save();
+  render();
+}
+
+function moveCategory(id, direction) {
+  const active = data.categories.filter(c => !c.archived);
+
+  const index = active.findIndex(c => c.id === id);
+  const target = index + direction;
+
+  if (index < 0 || target < 0 || target >= active.length) {
+    return;
+  }
+
+  const a = data.categories.findIndex(
+    c => c.id === active[index].id
+  );
+
+  const b = data.categories.findIndex(
+    c => c.id === active[target].id
+  );
+
+  [
+    data.categories[a],
+    data.categories[b]
+  ] = [
+    data.categories[b],
+    data.categories[a]
+  ];
+
+  save();
+  render();
+}
+
+function archiveCategory(id) {
+  const category = data.categories.find(c => c.id === id);
+
+  if (!category) return;
+
+  if (!confirm(
+    'Archive "' + category.name + '"?\n\n' +
+    "Your previous progress will be preserved."
+  )) return;
+
+  category.archived = true;
+
+  save();
+  render();
+}
+
+function restoreCategory(id) {
+  const category = data.categories.find(c => c.id === id);
+
+  if (!category) return;
+
+  category.archived = false;
+
+  save();
+  render();
+}
+
+function deleteCategory(id) {
+  const category = data.categories.find(c => c.id === id);
+
+  if (!category) return;
+
+  const confirmed = confirm(
+    'Permanently delete "' + category.name + '"?\n\n' +
+    "All saved history for this category will be deleted. " +
+    "This cannot be undone."
+  );
+
+  if (!confirmed) return;
+
+  data.categories = data.categories.filter(
+    c => c.id !== id
+  );
+
+  Object.keys(data.history).forEach(day => {
+    delete data.history[day][id];
+
+    if (Object.keys(data.history[day]).length === 0) {
+      delete data.history[day];
+    }
+  });
+
+  save();
+  render();
+}
+
+function closeMenus() {
+  document.querySelectorAll(".menu").forEach(menu => {
+    menu.hidden = true;
+  });
+
+  document.querySelectorAll(".menuButton").forEach(button => {
+    button.setAttribute("aria-expanded", "false");
+  });
+}
+
+function menuItem(menu, text, action, danger = false,
+                  disabled = false) {
+  const button = document.createElement("button");
+
+  button.textContent = text;
+  button.disabled = disabled;
+
+  if (danger) button.className = "danger";
+
+  button.onclick = event => {
+    event.stopPropagation();
+    closeMenus();
+    action();
+  };
+
+  menu.append(button);
 }
 
 function render() {
@@ -215,16 +490,20 @@ function render() {
   const container = document.getElementById("cards");
   container.replaceChildren();
 
-  data.categories.forEach(category => {
+  const active = data.categories.filter(c => !c.archived);
+
+  active.forEach((category, index) => {
     const count = getCount(category.id);
     const level = Math.min(count, 3);
+    const recorded = isRecorded(category.id);
 
     const wrapper = document.createElement("div");
+    wrapper.className = "wrapper";
+
     const card = document.createElement("button");
 
     card.className = "card";
     card.style.background = colors[level];
-    card.style.whiteSpace = "pre-line";
 
     card.textContent =
       category.name + "\n\n" +
@@ -235,7 +514,57 @@ function render() {
       setCount(category.id, getCount(category.id) + 1);
     };
 
+    const menuButton = document.createElement("button");
+
+    menuButton.className = "menuButton";
+    menuButton.textContent = "•••";
+    menuButton.setAttribute(
+      "aria-label",
+      "Manage " + category.name
+    );
+    menuButton.setAttribute("aria-expanded", "false");
+
+    const menu = document.createElement("div");
+
+    menu.className = "menu";
+    menu.hidden = true;
+
+    menuButton.onclick = event => {
+      event.stopPropagation();
+
+      const wasHidden = menu.hidden;
+
+      closeMenus();
+
+      menu.hidden = !wasHidden;
+
+      menuButton.setAttribute(
+        "aria-expanded",
+        String(wasHidden)
+      );
+    };
+
+    menu.onclick = event => event.stopPropagation();
+
+    menuItem(menu, "Rename", () =>
+      renameCategory(category.id));
+
+    menuItem(menu, "Move Earlier", () =>
+      moveCategory(category.id, -1),
+      false, index === 0);
+
+    menuItem(menu, "Move Later", () =>
+      moveCategory(category.id, 1),
+      false, index === active.length - 1);
+
+    menuItem(menu, "Archive", () =>
+      archiveCategory(category.id));
+
+    menuItem(menu, "Delete", () =>
+      deleteCategory(category.id), true);
+
     const undo = document.createElement("button");
+
     undo.className = "small";
     undo.textContent = "Undo Turn";
     undo.disabled = count === 0;
@@ -244,24 +573,84 @@ function render() {
       setCount(category.id, getCount(category.id) - 1);
     };
 
-    wrapper.append(card, undo);
+    const record = document.createElement("button");
 
-    const tracked =
-      data.history[today()]?.[category.id] !== undefined;
+    record.className = recorded ?
+      "small recorded" : "small";
 
-    if (!tracked) {
-      const confirm = document.createElement("button");
-      confirm.className = "small";
-      confirm.textContent = "Record Green Day";
+    record.textContent = recorded ?
+      "✓ Day Recorded" : "Record Green Day";
 
-      confirm.onclick = () => {
-        setCount(category.id, getCount(category.id));
-      };
+    record.disabled = recorded;
 
-      wrapper.append(confirm);
-    }
+    record.onclick = () => {
+      setCount(category.id, getCount(category.id));
+    };
+
+    wrapper.append(
+      card,
+      menuButton,
+      menu,
+      undo,
+      record
+    );
 
     container.append(wrapper);
+  });
+
+  document.getElementById("recordAll").disabled =
+    !active.some(c => !isRecorded(c.id));
+
+  renderArchived();
+}
+
+function renderArchived() {
+  const archived = data.categories.filter(c => c.archived);
+
+  const section = document.getElementById("archivedSection");
+  const list = document.getElementById("archivedList");
+  const toggle = document.getElementById("archiveToggle");
+
+  toggle.textContent =
+    (showArchived ? "Hide" : "View") +
+    " Archived Categories (" + archived.length + ")";
+
+  section.hidden = !showArchived;
+
+  list.replaceChildren();
+
+  if (archived.length === 0) {
+    list.textContent = "No archived categories.";
+    return;
+  }
+
+  archived.forEach(category => {
+    const item = document.createElement("div");
+    item.className = "archivedItem";
+
+    const title = document.createElement("strong");
+    title.textContent = category.name;
+
+    const row = document.createElement("div");
+
+    const restore = document.createElement("button");
+    restore.textContent = "Restore";
+
+    restore.onclick = () => {
+      restoreCategory(category.id);
+    };
+
+    const remove = document.createElement("button");
+    remove.textContent = "Delete";
+    remove.className = "danger";
+
+    remove.onclick = () => {
+      deleteCategory(category.id);
+    };
+
+    row.append(restore, remove);
+    item.append(title, row);
+    list.append(item);
   });
 }
 
@@ -276,27 +665,63 @@ document.getElementById("addForm")
 
     data.categories.push({
       id: crypto.randomUUID(),
-      name: name
+      name: name,
+      archived: false
     });
 
     input.value = "";
+
     save();
     render();
   });
+
+document.getElementById("recordAll").onclick = () => {
+  if (!confirm(
+    "Record all remaining unrecorded cards as green today?"
+  )) return;
+
+  const day = today();
+
+  if (!data.history[day]) {
+    data.history[day] = {};
+  }
+
+  data.categories.forEach(category => {
+    if (!category.archived &&
+        data.history[day][category.id] === undefined) {
+      data.history[day][category.id] = 0;
+    }
+  });
+
+  save();
+  render();
+};
+
+document.getElementById("archiveToggle").onclick = () => {
+  showArchived = !showArchived;
+  renderArchived();
+};
+
+document.addEventListener("click", closeMenus);
 
 function checkDay() {
   if (displayedDay !== today()) render();
 }
 
 window.addEventListener("focus", checkDay);
-document.addEventListener("visibilitychange", checkDay);
+
+document.addEventListener(
+  "visibilitychange",
+  checkDay
+);
+
 setInterval(checkDay, 1000);
 
 render();
 
 if (storageError) {
   document.getElementById("message").textContent =
-    "Storage unavailable. Progress may not be saved.";
+    "Storage unavailable. Existing data has not been overwritten.";
 }
 </script>
 
