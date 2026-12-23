@@ -1,0 +1,103 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Character Growth</title>
+
+<style>
+body {
+  background: #f2e6fa;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 25px;
+  color: #79528f;
+}
+
+.card {
+  background: #79b98a;
+  width: 180px;
+  height: 240px;
+  border: none;
+  border-radius: 20px;
+  margin: 25px auto;
+  color: #26352b;
+  font-size: 22px;
+  box-shadow: 0 5px 15px #00000020;
+  cursor: pointer;
+}
+
+.undo {
+  background: white;
+  color: #79528f;
+  padding: 12px 25px;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>My Character Growth</h1>
+<p>A little better every day.</p>
+
+<h2>Today's Character Cards</h2>
+
+<button class="card" id="card" onclick="turnCard()">
+  My Language
+  <br><br>
+  <span id="status">Green</span>
+  <br><br>
+  Tap to turn
+</button>
+
+<p id="counter">Card turns today: 0</p>
+
+<button class="undo" onclick="undoTurn()">
+  Undo Last Turn
+</button>
+
+<script>
+let count = 0;
+
+const colors = [
+  "#79b98a",
+  "#e5cd55",
+  "#eaa05d",
+  "#d76c77"
+];
+
+const names = [
+  "Green",
+  "Yellow",
+  "Orange",
+  "Red"
+];
+
+function updateCard() {
+  let level = Math.min(count, 3);
+
+  document.getElementById("card").style.background = colors[level];
+
+  document.getElementById("status").textContent = names[level];
+
+  document.getElementById("counter").textContent =
+    "Card turns today: " + count;
+}
+
+function turnCard() {
+  count++;
+  updateCard();
+}
+
+function undoTurn() {
+  count = Math.max(0, count - 1);
+  updateCard();
+}
+</script>
+
+</body>
+</html>
