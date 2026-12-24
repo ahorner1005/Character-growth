@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="champagne" data-design="leaf" data-glitter="full" data-font="elegant">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Character Growth</title>
-<meta name="app-version" content="10.3">
+<meta name="app-version" content="10.4">
 <meta name="theme-color" content="#f5e5c6" id="themeColor">
+<script>window.addEventListener('error',function(e){var n=document.getElementById('startupStatus');if(n){n.hidden=false;n.textContent='App could not load. Your saved records have not been intentionally cleared. Please reload or contact the developer.';}});</script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f2e6fa;color:#79528f;font-family:Arial,sans-serif;text-align:center;padding:18px 18px calc(100px + env(safe-area-inset-bottom))}
@@ -200,6 +201,10 @@ body[data-page="appearance"]{padding:7px 8px 10px}body[data-page="appearance"] h
 #appearancePage #appearanceStatus{font-size:11px;color:#68446d;text-align:center;margin:7px 0 0}
 @media(max-width:360px){#appearancePage .appearance{padding:7px 6px}#appearancePage .themeChoices{gap:4px}#appearancePage .choiceLabel{font-size:10px}#appearancePage .appearance h3{font-size:17px}}
 
+
+/* Keep the title clear of the settings control on narrow screens. */
+header h1{white-space:normal;overflow-wrap:normal;padding:0;margin:8px 48px 6px;line-height:1.12;font-size:clamp(22px,6vw,30px)}
+#startupStatus{background:#fffaf1;border:1px solid #c6a46b;border-radius:14px;padding:16px;line-height:1.5;color:#654b38}
 </style>
 </head>
 <body>
@@ -207,6 +212,7 @@ body[data-page="appearance"]{padding:7px 8px 10px}body[data-page="appearance"] h
 <main>
 <header><button type="button" id="settingsButton" aria-label="Settings">&#9881;</button><p class="eyebrow">A journey of growth</p><div class="ornament" aria-hidden="true">&#9825;</div><h1>My Character Growth</h1><p class="motto">A little better every day.</p><p id="date"></p><button type="button" id="themeButton" class="themeLaunch"><span aria-hidden="true">&#10023;</span> Theme Customization <span aria-hidden="true">&#8250;</span></button></header>
 
+<p id="startupStatus" role="status">Loading your character cards. If this message stays visible, reload the page.</p>
 <section id="todayPage" hidden>
 <div class="panel" id="todayIntentions" hidden><h3>Today's Intentions</h3><p class="muted" id="intentionsSource"></p><p id="intentionsText"></p></div>
 <h2>Today's Character Cards</h2>
@@ -422,7 +428,7 @@ function renderToday(){
   const list=$('archivedList');list.replaceChildren();if(!archived.length)list.textContent='No archived categories.';
   archived.forEach(c=>{const w=el('div','archivedItem');w.append(el('strong','',c.name),el('br'),btn('Restore','',()=>changeCategory(c.id,'restore')),btn('Delete','danger',()=>changeCategory(c.id,'delete')));list.append(w);});
 }
-$('addForm').onsubmit=e=>{e.preventDefault();const input=$('categoryName'),name=input.value.trim();if(!name)return;data.categories.push({id:crypto.randomUUID(),name,archived:false});input.value='';save();render();};
+$('addForm').onsubmit=e=>{e.preventDefault();const input=$('categoryName'),name=input.value.trim();if(!name)return;data.categories.push({id:(typeof crypto.randomUUID==='function'?crypto.randomUUID():'category-'+Date.now()+'-'+Math.random().toString(36).slice(2)),name,archived:false});input.value='';save();render();};
 $('recordAll').onclick=()=>{if(!confirm('Record all remaining unrecorded cards as green today?'))return;const k=today();data.history[k]??={};data.categories.forEach(c=>{if(!c.archived&&!recorded(c.id,k))data.history[k][c.id]=0;});save();render();};
 $('archiveToggle').onclick=()=>{showArchived=!showArchived;renderToday();};
 document.addEventListener('click',closeMenus);
@@ -488,3 +494,72 @@ window.addEventListener('storage',e=>{if(e.key===storageKey&&e.newValue){try{con
 function backupObject(){return {app:'Character Growth',backupVersion:1,exportedAt:new Date().toISOString(),data};}
 function backupFile(){
  if(storageError)throw Error('Existing data could not be read. Backup not created.');
+ return new File([JSON.stringify(backupObject(),null,2)],'character-growth-'+today()+'-'+new Date().toISOString().slice(11,19).replace(/:/g,'')+'.json',{type:'application/json'});
+}
+function backupMessage(text){$('backupStatus').textContent=text;}
+function downloadBackup(){
+ try{const file=backupFile(),url=URL.createObjectURL(file),a=el('a');a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);backupMessage('Backup prepared. Find the file in Safari Downloads or Files, then upload it to your private Google Drive.');}
+ catch(e){backupMessage(e.message||'Could not create backup.');}
+}
+$('settingsButton').onclick=()=>{backupMessage('');$('backupDialog').showModal();};
+
+$('closeBackup').onclick=()=>$('backupDialog').close();
+$('downloadBackup').onclick=downloadBackup;
+$('shareBackup').onclick=async()=>{
+ try{const file=backupFile();if(!navigator.share||!navigator.canShare||!navigator.canShare({files:[file]})){downloadBackup();return;}
+ await navigator.share({files:[file],title:'Character Growth backup'});backupMessage('Share sheet completed. Check Google Drive to confirm your file was saved.');}
+ catch(e){backupMessage(e.name==='AbortError'?'Sharing canceled. No changes were made.':'Could not share the file. Try Download Backup File instead.');}
+};
+function validateBackup(obj){
+ const fail=()=>{throw Error('Invalid or unsupported Character Growth backup. Your current records were not changed.');};
+ const map=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+ const safeKey=k=>typeof k==='string'&&k.length>0&&k.length<=200&&!['__proto__','prototype','constructor'].includes(k);
+ const validDate=k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&dateKey(fromKey(k))===k;
+ if(!map(obj)||obj.app!=='Character Growth'||obj.backupVersion!==1||!map(obj.data))fail();
+ const d=obj.data;
+ if(!Array.isArray(d.categories)||!map(d.history))fail();
+ const ids=new Set();
+ for(const c of d.categories){if(!map(c)||!safeKey(c.id)||ids.has(c.id)||typeof c.name!=='string'||!c.name.trim()||c.name.length>80||(c.archived!==undefined&&typeof c.archived!=='boolean'))fail();ids.add(c.id);}
+ for(const [date,entries] of Object.entries(d.history)){if(!validDate(date)||!map(entries))fail();for(const [id,n] of Object.entries(entries)){if(!ids.has(id)||!Number.isSafeInteger(n)||n<0)fail();}}
+ const noteMap=x=>map(x)&&Object.entries(x).every(([k,v])=>safeKey(k)&&typeof v==='string');
+ for(const name of ['reflections','dailyReflections']){if(d[name]===undefined)d[name]={};if(!map(d[name]))fail();for(const [date,entry] of Object.entries(d[name])){if(!validDate(date)||!map(entry))fail();if(name==='dailyReflections'){if(!noteMap(entry))fail();}else{for(const [id,note] of Object.entries(entry)){if(!safeKey(id)||!noteMap(note))fail();}}}}
+ return d;
+}
+$('restoreBackup').onclick=()=>{$('restoreFile').value='';$('restoreFile').click();};
+$('restoreFile').onchange=async()=>{
+ const file=$('restoreFile').files[0];if(!file)return;
+ try{
+  if(file.size>20*1024*1024)throw Error('Backup file is too large (20 MB limit).');
+  const next=validateBackup(JSON.parse(await file.text()));
+  if(!confirm('Restore '+next.categories.length+' categories, '+Object.keys(next.history).length+' recorded dates and '+Object.keys(next.dailyReflections).length+' daily reflection dates? This replaces your current app data. Cancel if you still need to export a backup.')){backupMessage('Restore canceled. Nothing was changed.');return;}
+  localStorage.setItem(storageKey,JSON.stringify(next));
+  data=next;storageError=false;selectedId='';selectedDay=null;anchor=new Date();render();backupMessage('Backup restored successfully on this device.');
+ }catch(e){backupMessage(e instanceof SyntaxError?'This is not a readable JSON backup. Your current records were not changed.':e.message||'Restore failed.');}
+ finally{$('restoreFile').value='';}
+};
+
+
+function appearance(){
+ const a=data.appearance||{};
+ return {theme:['dream','lilac','rose','champagne','blue','green','red','purple'].includes(a.theme)?a.theme:'champagne',design:['dots','swirl','leaf','heart','floral','plain'].includes(a.design)?a.design:'leaf',glitter:['full','soft','off'].includes(a.glitter)?a.glitter:'full',font:['elegant','modern','classic'].includes(a.font)?a.font:'elegant'};
+}
+function applyAppearance(){
+ const a=appearance(),root=document.documentElement;
+ root.dataset.theme=a.theme;root.dataset.design=a.design;root.dataset.glitter=a.glitter;root.dataset.font=a.font;
+ $('themeColor').setAttribute('content',({dream:'#f2e5fa',lilac:'#efe7ff',rose:'#f9e1ed',champagne:'#fff3d9',blue:'#dcecfb',green:'#dcefe1',red:'#f8dfe1',purple:'#eadbf5'})[a.theme]);
+ document.querySelectorAll('[data-theme-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.themeChoice===a.theme)));
+ document.querySelectorAll('[data-design-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.designChoice===a.design)));
+ $('glitterChoice').value=a.glitter;$('fontChoice').value=a.font;for(const k of ['glitter','font'])document.querySelectorAll('[data-'+k+'-option]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[k+'Option']===a[k])));
+}
+function changeAppearance(key,value){data.appearance={...appearance(),[key]:value};applyAppearance();$('appearanceStatus').textContent=save()?'Your look is saved.':'Appearance could not be saved on this device.';}
+document.querySelectorAll('[data-theme-choice]').forEach(b=>b.onclick=()=>changeAppearance('theme',b.dataset.themeChoice));
+document.querySelectorAll('[data-design-choice]').forEach(b=>b.onclick=()=>changeAppearance('design',b.dataset.designChoice));
+document.querySelectorAll('[data-glitter-option]').forEach(b=>b.onclick=()=>changeAppearance('glitter',b.dataset.glitterOption));
+$('glitterChoice').onchange=e=>changeAppearance('glitter',e.target.value);
+document.querySelectorAll('[data-font-option]').forEach(b=>b.onclick=()=>changeAppearance('font',b.dataset.fontOption));
+$('fontChoice').onchange=e=>changeAppearance('font',e.target.value);
+
+render();$('startupStatus').hidden=true;if(storageError)$('message').textContent='Storage unavailable. Existing records have not been overwritten.';
+</script>
+</body>
+</html>
