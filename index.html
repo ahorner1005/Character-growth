@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Character Growth</title>
-<meta name="app-version" content="10.2">
+<meta name="app-version" content="10.3">
 <meta name="theme-color" content="#f5e5c6" id="themeColor">
 <style>
 *{box-sizing:border-box}
@@ -257,7 +257,7 @@ const $=id=>document.getElementById(id);
 const colors=['#79b98a','#e5cd55','#eaa05d','#d76c77','#d9d5de'];
 const names=['Green','Yellow','Orange','Red','Unrecorded'];
 const storageKey='characterGrowth_v2';
-let data={categories:[{id:'language',name:'My Language'}],history:{},reflections:{},dailyReflections:{}};
+let data={categories:[],history:{},reflections:{},dailyReflections:{}};
 let storageError=false;
 try{
   const saved=localStorage.getItem(storageKey);
@@ -404,7 +404,7 @@ $('clearHistoryFilters').onclick=()=>{$('reflectionSearch').value='';$('historyD
 function renderToday(){
   renderIntentions();
   const root=$('cards');root.replaceChildren();const active=data.categories.filter(c=>!c.archived);
-  if(!active.length)root.append(el('p','muted','Add a character category to get started.'));
+  if(!active.length){const empty=el('p','muted','Your character cards will appear here. Add your first category below to get started.');empty.style.gridColumn='1 / -1';root.append(empty);}
   active.forEach((c,i)=>{
     const n=count(c.id),r=recorded(c.id),level=Math.min(n,3),w=el('div','wrapper');
     const card=btn('','card',()=>put(c.id,count(c.id)+1));card.style.backgroundColor=colors[level];card.setAttribute('aria-label',c.name+', '+names[level]+', '+n+' card turns. Tap to turn.');
@@ -488,72 +488,3 @@ window.addEventListener('storage',e=>{if(e.key===storageKey&&e.newValue){try{con
 function backupObject(){return {app:'Character Growth',backupVersion:1,exportedAt:new Date().toISOString(),data};}
 function backupFile(){
  if(storageError)throw Error('Existing data could not be read. Backup not created.');
- return new File([JSON.stringify(backupObject(),null,2)],'character-growth-'+today()+'-'+new Date().toISOString().slice(11,19).replace(/:/g,'')+'.json',{type:'application/json'});
-}
-function backupMessage(text){$('backupStatus').textContent=text;}
-function downloadBackup(){
- try{const file=backupFile(),url=URL.createObjectURL(file),a=el('a');a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);backupMessage('Backup prepared. Find the file in Safari Downloads or Files, then upload it to your private Google Drive.');}
- catch(e){backupMessage(e.message||'Could not create backup.');}
-}
-$('settingsButton').onclick=()=>{backupMessage('');$('backupDialog').showModal();};
-
-$('closeBackup').onclick=()=>$('backupDialog').close();
-$('downloadBackup').onclick=downloadBackup;
-$('shareBackup').onclick=async()=>{
- try{const file=backupFile();if(!navigator.share||!navigator.canShare||!navigator.canShare({files:[file]})){downloadBackup();return;}
- await navigator.share({files:[file],title:'Character Growth backup'});backupMessage('Share sheet completed. Check Google Drive to confirm your file was saved.');}
- catch(e){backupMessage(e.name==='AbortError'?'Sharing canceled. No changes were made.':'Could not share the file. Try Download Backup File instead.');}
-};
-function validateBackup(obj){
- const fail=()=>{throw Error('Invalid or unsupported Character Growth backup. Your current records were not changed.');};
- const map=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
- const safeKey=k=>typeof k==='string'&&k.length>0&&k.length<=200&&!['__proto__','prototype','constructor'].includes(k);
- const validDate=k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&dateKey(fromKey(k))===k;
- if(!map(obj)||obj.app!=='Character Growth'||obj.backupVersion!==1||!map(obj.data))fail();
- const d=obj.data;
- if(!Array.isArray(d.categories)||!map(d.history))fail();
- const ids=new Set();
- for(const c of d.categories){if(!map(c)||!safeKey(c.id)||ids.has(c.id)||typeof c.name!=='string'||!c.name.trim()||c.name.length>80||(c.archived!==undefined&&typeof c.archived!=='boolean'))fail();ids.add(c.id);}
- for(const [date,entries] of Object.entries(d.history)){if(!validDate(date)||!map(entries))fail();for(const [id,n] of Object.entries(entries)){if(!ids.has(id)||!Number.isSafeInteger(n)||n<0)fail();}}
- const noteMap=x=>map(x)&&Object.entries(x).every(([k,v])=>safeKey(k)&&typeof v==='string');
- for(const name of ['reflections','dailyReflections']){if(d[name]===undefined)d[name]={};if(!map(d[name]))fail();for(const [date,entry] of Object.entries(d[name])){if(!validDate(date)||!map(entry))fail();if(name==='dailyReflections'){if(!noteMap(entry))fail();}else{for(const [id,note] of Object.entries(entry)){if(!safeKey(id)||!noteMap(note))fail();}}}}
- return d;
-}
-$('restoreBackup').onclick=()=>{$('restoreFile').value='';$('restoreFile').click();};
-$('restoreFile').onchange=async()=>{
- const file=$('restoreFile').files[0];if(!file)return;
- try{
-  if(file.size>20*1024*1024)throw Error('Backup file is too large (20 MB limit).');
-  const next=validateBackup(JSON.parse(await file.text()));
-  if(!confirm('Restore '+next.categories.length+' categories, '+Object.keys(next.history).length+' recorded dates and '+Object.keys(next.dailyReflections).length+' daily reflection dates? This replaces your current app data. Cancel if you still need to export a backup.')){backupMessage('Restore canceled. Nothing was changed.');return;}
-  localStorage.setItem(storageKey,JSON.stringify(next));
-  data=next;storageError=false;selectedId='';selectedDay=null;anchor=new Date();render();backupMessage('Backup restored successfully on this device.');
- }catch(e){backupMessage(e instanceof SyntaxError?'This is not a readable JSON backup. Your current records were not changed.':e.message||'Restore failed.');}
- finally{$('restoreFile').value='';}
-};
-
-
-function appearance(){
- const a=data.appearance||{};
- return {theme:['dream','lilac','rose','champagne','blue','green','red','purple'].includes(a.theme)?a.theme:'champagne',design:['dots','swirl','leaf','heart','floral','plain'].includes(a.design)?a.design:'leaf',glitter:['full','soft','off'].includes(a.glitter)?a.glitter:'full',font:['elegant','modern','classic'].includes(a.font)?a.font:'elegant'};
-}
-function applyAppearance(){
- const a=appearance(),root=document.documentElement;
- root.dataset.theme=a.theme;root.dataset.design=a.design;root.dataset.glitter=a.glitter;root.dataset.font=a.font;
- $('themeColor').setAttribute('content',({dream:'#f2e5fa',lilac:'#efe7ff',rose:'#f9e1ed',champagne:'#fff3d9',blue:'#dcecfb',green:'#dcefe1',red:'#f8dfe1',purple:'#eadbf5'})[a.theme]);
- document.querySelectorAll('[data-theme-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.themeChoice===a.theme)));
- document.querySelectorAll('[data-design-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.designChoice===a.design)));
- $('glitterChoice').value=a.glitter;$('fontChoice').value=a.font;for(const k of ['glitter','font'])document.querySelectorAll('[data-'+k+'-option]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[k+'Option']===a[k])));
-}
-function changeAppearance(key,value){data.appearance={...appearance(),[key]:value};applyAppearance();$('appearanceStatus').textContent=save()?'Your look is saved.':'Appearance could not be saved on this device.';}
-document.querySelectorAll('[data-theme-choice]').forEach(b=>b.onclick=()=>changeAppearance('theme',b.dataset.themeChoice));
-document.querySelectorAll('[data-design-choice]').forEach(b=>b.onclick=()=>changeAppearance('design',b.dataset.designChoice));
-document.querySelectorAll('[data-glitter-option]').forEach(b=>b.onclick=()=>changeAppearance('glitter',b.dataset.glitterOption));
-$('glitterChoice').onchange=e=>changeAppearance('glitter',e.target.value);
-document.querySelectorAll('[data-font-option]').forEach(b=>b.onclick=()=>changeAppearance('font',b.dataset.fontOption));
-$('fontChoice').onchange=e=>changeAppearance('font',e.target.value);
-
-render();if(storageError)$('message').textContent='Storage unavailable. Existing records have not been overwritten.';
-</script>
-</body>
-</html>
