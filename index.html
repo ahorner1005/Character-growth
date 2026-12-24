@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Character Growth</title>
-<meta name="app-version" content="7">
+<meta name="app-version" content="8">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f2e6fa;color:#79528f;font-family:Arial,sans-serif;text-align:center;padding:18px 18px calc(100px + env(safe-area-inset-bottom))}
@@ -44,11 +44,13 @@ textarea{font:inherit;width:100%;padding:12px;border:1px solid #c5a7da;border-ra
 nav button{flex:1;min-width:0;width:auto;max-width:180px;padding:12px 4px;font-size:14px}nav{gap:6px;padding-left:8px;padding-right:8px}
 #todayIntentions{text-align:left;border:1px solid #dcc7e9}#todayIntentions h3{margin:0 0 8px}#intentionsText{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0;color:#53366a}
 .searchFields{text-align:left;display:grid;gap:8px}.searchFields label{font-size:13px;font-weight:bold}.historyEntry{text-align:left}.historyEntry h3{margin:0 0 8px}.historyPreview{white-space:pre-wrap;overflow-wrap:anywhere}.historyEntry .secondary{margin-top:4px}
+
+#settingsButton{position:absolute;right:0;top:0;min-width:44px;min-height:44px;background:#ffffffb0;font-size:21px}header{position:relative;padding-top:20px}header h1{padding:0 30px}#backupDialog{width:min(94%,520px);max-height:90dvh;overflow:auto;border:0;border-radius:20px;padding:20px;background:#fbf5ff;color:#79528f;text-align:left}#backupDialog::backdrop{background:#34214088}#backupDialog h2{margin:0}#backupDialog p{line-height:1.45}#backupStatus{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <main>
-<header><h1>My Character Growth</h1><p>A little better every day.</p><p id="date"></p></header>
+<header><button type="button" id="settingsButton" aria-label="Settings">&#9881;</button><h1>My Character Growth</h1><p>A little better every day.</p><p id="date"></p></header>
 <section id="todayPage">
 <div class="panel" id="todayIntentions" hidden><h3>Today's Intentions</h3><p class="muted" id="intentionsSource"></p><p id="intentionsText"></p></div>
 <h2>Today's Character Cards</h2>
@@ -82,6 +84,15 @@ nav button{flex:1;min-width:0;width:auto;max-width:180px;padding:12px 4px;font-s
 <button class="primary" type="submit">Save Reflection</button>
 <div class="refActions"><button type="button" id="cancelReflection">Cancel</button><button type="button" class="danger" id="deleteReflection">Delete Reflection</button></div>
 </form>
+</dialog>
+<dialog id="backupDialog" aria-labelledby="backupTitle">
+<div class="refHeading"><h2 id="backupTitle">Settings &amp; Backup</h2><button type="button" id="closeBackup" aria-label="Close settings">&#10005;</button></div>
+<h3>Export Backup</h3><p>Save your categories, card history and reflections in one JSON file. Choose Google Drive in the share sheet if available, or download the file and upload it to Drive yourself.</p>
+<button type="button" class="primary" id="shareBackup">Share Backup to Google Drive</button><button type="button" class="secondary" id="downloadBackup">Download Backup File</button>
+<p class="muted">Backups contain private reflections in readable text. Keep your file private. Nothing is uploaded automatically.</p>
+<hr><h3>Restore Backup</h3><p>Choose a previously exported file from Files or Google Drive. Restoring replaces the current records, so export a fresh copy first if you want to keep them.</p>
+<input type="file" id="restoreFile" accept=".json,application/json" hidden><button type="button" class="secondary" id="restoreBackup">Choose Backup File</button>
+<p id="backupStatus" role="status" aria-live="polite"></p>
 </dialog>
 <nav aria-label="App navigation"><button id="todayTab" class="active">&#9635; Today</button><button id="progressTab">&#9637; Progress</button><button id="reflectionsTab">Reflections</button></nav>
 <script>
@@ -315,6 +326,53 @@ $('reflectionsTab').onclick=()=>{page='reflections';render();window.scrollTo(0,0
 function checkDay(){if(displayedDay!==today()){if(dateKey(anchor)===displayedDay)anchor=new Date();render();}}
 window.addEventListener('focus',checkDay);document.addEventListener('visibilitychange',checkDay);setInterval(checkDay,1000);
 window.addEventListener('storage',e=>{if(e.key===storageKey&&e.newValue){try{const p=JSON.parse(e.newValue);if(Array.isArray(p.categories)&&p.history){p.reflections??={};p.dailyReflections??={};data=p;render();}}catch(err){}}});
+
+function backupObject(){return {app:'Character Growth',backupVersion:1,exportedAt:new Date().toISOString(),data};}
+function backupFile(){
+ if(storageError)throw Error('Existing data could not be read. Backup not created.');
+ return new File([JSON.stringify(backupObject(),null,2)],'character-growth-'+today()+'-'+new Date().toISOString().slice(11,19).replace(/:/g,'')+'.json',{type:'application/json'});
+}
+function backupMessage(text){$('backupStatus').textContent=text;}
+function downloadBackup(){
+ try{const file=backupFile(),url=URL.createObjectURL(file),a=el('a');a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);backupMessage('Backup prepared. Find the file in Safari Downloads or Files, then upload it to your private Google Drive.');}
+ catch(e){backupMessage(e.message||'Could not create backup.');}
+}
+$('settingsButton').onclick=()=>{backupMessage('');$('backupDialog').showModal();};
+$('closeBackup').onclick=()=>$('backupDialog').close();
+$('downloadBackup').onclick=downloadBackup;
+$('shareBackup').onclick=async()=>{
+ try{const file=backupFile();if(!navigator.share||!navigator.canShare||!navigator.canShare({files:[file]})){downloadBackup();return;}
+ await navigator.share({files:[file],title:'Character Growth backup'});backupMessage('Share sheet completed. Check Google Drive to confirm your file was saved.');}
+ catch(e){backupMessage(e.name==='AbortError'?'Sharing canceled. No changes were made.':'Could not share the file. Try Download Backup File instead.');}
+};
+function validateBackup(obj){
+ const fail=()=>{throw Error('Invalid or unsupported Character Growth backup. Your current records were not changed.');};
+ const map=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+ const safeKey=k=>typeof k==='string'&&k.length>0&&k.length<=200&&!['__proto__','prototype','constructor'].includes(k);
+ const validDate=k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&dateKey(fromKey(k))===k;
+ if(!map(obj)||obj.app!=='Character Growth'||obj.backupVersion!==1||!map(obj.data))fail();
+ const d=obj.data;
+ if(!Array.isArray(d.categories)||!map(d.history))fail();
+ const ids=new Set();
+ for(const c of d.categories){if(!map(c)||!safeKey(c.id)||ids.has(c.id)||typeof c.name!=='string'||!c.name.trim()||c.name.length>80||(c.archived!==undefined&&typeof c.archived!=='boolean'))fail();ids.add(c.id);}
+ for(const [date,entries] of Object.entries(d.history)){if(!validDate(date)||!map(entries))fail();for(const [id,n] of Object.entries(entries)){if(!ids.has(id)||!Number.isSafeInteger(n)||n<0)fail();}}
+ const noteMap=x=>map(x)&&Object.entries(x).every(([k,v])=>safeKey(k)&&typeof v==='string');
+ for(const name of ['reflections','dailyReflections']){if(d[name]===undefined)d[name]={};if(!map(d[name]))fail();for(const [date,entry] of Object.entries(d[name])){if(!validDate(date)||!map(entry))fail();if(name==='dailyReflections'){if(!noteMap(entry))fail();}else{for(const [id,note] of Object.entries(entry)){if(!safeKey(id)||!noteMap(note))fail();}}}}
+ return d;
+}
+$('restoreBackup').onclick=()=>{$('restoreFile').value='';$('restoreFile').click();};
+$('restoreFile').onchange=async()=>{
+ const file=$('restoreFile').files[0];if(!file)return;
+ try{
+  if(file.size>20*1024*1024)throw Error('Backup file is too large (20 MB limit).');
+  const next=validateBackup(JSON.parse(await file.text()));
+  if(!confirm('Restore '+next.categories.length+' categories, '+Object.keys(next.history).length+' recorded dates and '+Object.keys(next.dailyReflections).length+' daily reflection dates? This replaces your current app data. Cancel if you still need to export a backup.')){backupMessage('Restore canceled. Nothing was changed.');return;}
+  localStorage.setItem(storageKey,JSON.stringify(next));
+  data=next;storageError=false;selectedId='';selectedDay=null;anchor=new Date();render();backupMessage('Backup restored successfully on this device.');
+ }catch(e){backupMessage(e instanceof SyntaxError?'This is not a readable JSON backup. Your current records were not changed.':e.message||'Restore failed.');}
+ finally{$('restoreFile').value='';}
+};
+
 render();if(storageError)$('message').textContent='Storage unavailable. Existing records have not been overwritten.';
 </script>
 </body>
