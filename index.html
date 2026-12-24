@@ -1,729 +1,268 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Character Growth</title>
-
+<meta name="app-version" content="5">
 <style>
-* {
-  box-sizing: border-box;
-}
-
-body {
-  background: #f2e6fa;
-  font-family: Arial, sans-serif;
-  text-align: center;
-  padding: 18px;
-  margin: 0;
-  color: #79528f;
-}
-
-h1 {
-  font-size: 29px;
-}
-
-#date {
-  font-size: 14px;
-  opacity: 0.8;
-}
-
-#cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 15px;
-  max-width: 550px;
-  margin: 25px auto;
-}
-
-.wrapper {
-  position: relative;
-  min-width: 0;
-}
-
-.card {
-  width: 100%;
-  min-height: 210px;
-  border: none;
-  border-radius: 20px;
-  padding: 35px 12px 15px;
-  color: #26352b;
-  font-size: 18px;
-  box-shadow: 0 5px 12px #00000018;
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
-
-.card:active {
-  transform: scale(0.97);
-}
-
-button {
-  cursor: pointer;
-  font-family: inherit;
-}
-
-.small {
-  background: white;
-  color: #79528f;
-  padding: 11px 5px;
-  border: none;
-  border-radius: 12px;
-  margin-top: 8px;
-  font-size: 14px;
-  width: 100%;
-  min-height: 42px;
-}
-
-button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.recorded:disabled {
-  background: #ddeee1;
-  color: #376c45;
-  opacity: 1;
-}
-
-.add {
-  background: #a77bc5;
-  color: white;
-  border: none;
-  border-radius: 15px;
-  padding: 16px;
-  font-size: 17px;
-  width: 100%;
-  max-width: 550px;
-  margin-top: 10px;
-}
-
-.secondary {
-  background: white;
-  color: #79528f;
-  border: 1px solid #c5a7da;
-  border-radius: 12px;
-  padding: 14px;
-  width: 100%;
-  max-width: 550px;
-  margin-top: 15px;
-  font-size: 15px;
-}
-
-input {
-  width: 100%;
-  max-width: 550px;
-  padding: 15px;
-  margin: 12px 0;
-  border: 1px solid #c5a7da;
-  border-radius: 12px;
-  font-size: 16px;
-}
-
-.menuButton {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  border: none;
-  border-radius: 10px;
-  background: #ffffff60;
-  color: #26352b;
-  width: 38px;
-  height: 34px;
-  font-size: 23px;
-  line-height: 1;
-  z-index: 2;
-}
-
-.menu {
-  position: absolute;
-  right: 5px;
-  top: 46px;
-  width: 155px;
-  max-width: 100%;
-  padding: 6px;
-  background: white;
-  border-radius: 14px;
-  box-shadow: 0 5px 20px #00000035;
-  z-index: 10;
-}
-
-.menu[hidden] {
-  display: none;
-}
-
-.menu button {
-  display: block;
-  width: 100%;
-  background: white;
-  color: #79528f;
-  border: none;
-  padding: 12px 8px;
-  text-align: left;
-  font-size: 14px;
-  border-radius: 8px;
-}
-
-.menu button:active {
-  background: #f2e6fa;
-}
-
-.menu .danger {
-  color: #b93848;
-  border-top: 1px solid #eeeeee;
-}
-
-#archivedSection {
-  max-width: 550px;
-  margin: 25px auto;
-  background: #ffffff80;
-  border-radius: 15px;
-  padding: 15px;
-}
-
-.archivedItem {
-  background: white;
-  border-radius: 12px;
-  padding: 15px;
-  margin: 10px 0;
-  overflow-wrap: anywhere;
-}
-
-.archivedItem button {
-  border: none;
-  background: #eee1f6;
-  color: #79528f;
-  padding: 10px 15px;
-  border-radius: 9px;
-  margin: 8px 4px 0;
-}
-
-.archivedItem .danger {
-  background: #f9e1e4;
-  color: #b93848;
-}
-
-#message {
-  font-size: 13px;
-  margin: 20px 0;
-}
+*{box-sizing:border-box}
+body{margin:0;background:#f2e6fa;color:#79528f;font-family:Arial,sans-serif;text-align:center;padding:18px 18px calc(100px + env(safe-area-inset-bottom))}
+main{max-width:550px;margin:auto}
+h1{font-size:29px}h2{font-size:23px}h3{font-size:18px}
+button,input,select{font:inherit}button{cursor:pointer;color:inherit;border:0;border-radius:12px;background:white;padding:12px}button:disabled{opacity:.5;cursor:default}button:focus-visible{outline:3px solid #79528f;outline-offset:2px}
+input,select{width:100%;padding:13px;border:1px solid #c5a7da;border-radius:12px;background:white;color:#53366a;font-size:16px}
+[hidden]{display:none!important}
+#date,#message,.muted{font-size:13px;color:#765b88}
+#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:22px 0}
+.wrapper{position:relative;min-width:0;display:flex;flex-direction:column}
+.card{width:100%;flex:1;min-height:210px;padding:38px 10px 15px;border-radius:20px;color:#26352b;font-size:18px;white-space:pre-line;overflow-wrap:anywhere;box-shadow:0 5px 12px #00000018}
+.card:active{transform:scale(.97)}
+.small{width:100%;min-height:44px;margin-top:8px;font-size:13px;padding:8px 4px}
+.recorded:disabled{background:#ddeee1;color:#376c45;opacity:1}
+.primary,.secondary{width:100%;margin-top:12px;min-height:46px}.primary{background:#9266b5;color:white}.secondary{border:1px solid #c5a7da}
+.menuButton{position:absolute;right:7px;top:7px;background:#ffffff70;color:#26352b;width:44px;height:44px;padding:0;font-size:22px}
+.menu{position:absolute;right:5px;top:54px;width:155px;max-width:100%;padding:6px;background:white;border-radius:12px;box-shadow:0 5px 20px #00000030;z-index:3}
+.menu button{display:block;width:100%;text-align:left;font-size:14px;padding:12px 8px}.danger{color:#b93848}
+.panel{background:#ffffffa8;border-radius:17px;padding:14px;margin:15px 0;overflow-wrap:anywhere}
+.archivedItem{background:white;border-radius:12px;padding:12px;margin:8px 0}.archivedItem button{background:#eee1f6;margin:8px 4px 0}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:10px;padding:9px 16px calc(9px + env(safe-area-inset-bottom));background:#fff9ff;border-top:1px solid #d9c3e7;z-index:5}
+nav button{width:min(45%,230px);font-weight:bold;background:transparent}nav button.active,.period button.active{background:#e6d3f2;color:#623b82}
+.period,.range{display:flex;gap:6px;align-items:center;margin:12px 0}.period button{flex:1}.range strong{flex:1}.range button{font-size:20px;min-width:44px}
+.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.weekday{font-size:11px;padding:5px 0}.day{padding:0;min-height:36px;aspect-ratio:1;border-radius:7px;color:#26352b;font-size:13px}.day.future{opacity:.35}.day.today{outline:2px solid #79528f;outline-offset:-2px}.day.selected{box-shadow:inset 0 0 0 3px #53366a}
+.yearGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mini{background:#ffffffb0;border-radius:12px;padding:6px}.mini h3{font-size:13px;margin:7px 0}.mini .calendar{gap:2px}.mini .day{min-height:0;aspect-ratio:1;font-size:9px;border-radius:3px}.mini .weekday{font-size:8px}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;font-size:11px;margin:12px 0}.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:3px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat{background:white;border-radius:12px;padding:12px;font-size:13px}.stat strong{display:block;font-size:23px;margin:5px 0}.barRow{display:grid;grid-template-columns:53px 1fr 75px;align-items:center;gap:6px;margin:8px 0;font-size:12px;text-align:left}.track{height:14px;background:#eae2ef;border-radius:5px;overflow:hidden}.fill{height:100%;background:#a77bc5;border-radius:5px}.barValue{text-align:right}
+textarea{font:inherit;width:100%;padding:12px;border:1px solid #c5a7da;border-radius:12px;background:white;color:#53366a;font-size:16px;resize:vertical;min-height:84px}
+#reflectionDialog{width:min(94%,520px);max-height:90dvh;overflow:auto;border:0;border-radius:20px;padding:20px;background:#fbf5ff;color:#79528f;text-align:left}
+#reflectionDialog::backdrop{background:#34214088}
+#reflectionDialog h2{margin:0 0 10px}#reflectionDialog label{display:block;font-weight:bold;font-size:14px;margin:16px 0 6px}
+.refHeading{display:flex;align-items:center;justify-content:space-between;gap:8px}.refHeading button{min-width:44px}
+.refStatus{background:#e8daf1;border-radius:12px;padding:12px;margin:10px 0;font-size:14px}
+.day{position:relative}.day.hasReflection::after{content:'';position:absolute;bottom:3px;right:3px;width:5px;height:5px;background:#53366a;border-radius:50%}.mini .day.hasReflection::after{width:3px;height:3px;bottom:1px;right:1px}
+.refActions{display:flex;gap:8px;margin-top:12px}.refActions button{flex:1}.reflectionNote{white-space:pre-wrap;text-align:left;font-size:14px}.reflectionNote strong{display:block;margin:12px 0 4px}.reflectionNote p{margin:0}
 </style>
 </head>
-
 <body>
-
-<h1>My Character Growth</h1>
-<p>A little better every day.</p>
-<p id="date"></p>
-
+<main>
+<header><h1>My Character Growth</h1><p>A little better every day.</p><p id="date"></p></header>
+<section id="todayPage">
 <h2>Today's Character Cards</h2>
-
 <div id="cards"></div>
-
-<form id="addForm">
-  <input id="categoryName"
-    placeholder="Name your new category"
-    maxlength="80"
-    aria-label="New category name"
-    required>
-
-  <button class="add" type="submit">
-    + Add Character Category
-  </button>
-</form>
-
-<button class="secondary" id="recordAll">
-  Record All Remaining Green Cards
-</button>
-
-<button class="secondary" id="archiveToggle">
-  View Archived Categories
-</button>
-
-<div id="archivedSection" hidden>
-  <h3>Archived Categories</h3>
-  <div id="archivedList"></div>
-</div>
-
+<form id="addForm"><input id="categoryName" placeholder="Name your new category" aria-label="New category name" maxlength="80" required><button class="primary">+ Add Character Category</button></form>
+<button class="secondary" id="recordAll">Record All Remaining Green Cards</button>
+<button class="secondary" id="archiveToggle">View Archived Categories</button>
+<div class="panel" id="archivedSection" hidden><h3>Archived Categories</h3><div id="archivedList"></div></div>
+</section>
+<section id="progressPage" hidden>
+<h2>My Character Progress</h2>
+<select id="categorySelect" aria-label="Choose a character category"></select>
+<div class="period" id="periodButtons"><button data-period="week">Week</button><button data-period="month">Month</button><button data-period="year">Year</button></div>
+<div id="progressContent"></div>
+</section>
 <p id="message" role="status"></p>
-
+</main>
+<dialog id="reflectionDialog" aria-labelledby="reflectionTitle">
+<form id="reflectionForm">
+<div class="refHeading"><h2 id="reflectionTitle">Character Reflection</h2><button type="button" id="closeReflection" aria-label="Close reflection">â</button></div>
+<p id="reflectionDate" class="muted"></p>
+<div id="reflectionStatus" class="refStatus"></div>
+<p class="muted">All fields are optional. A reflection does not change your card color or record a green day.</p>
+<div id="reflectionFields"></div>
+<p id="reflectionMessage" class="muted" role="status"></p>
+<button class="primary" type="submit">Save Reflection</button>
+<div class="refActions"><button type="button" id="cancelReflection">Cancel</button><button type="button" class="danger" id="deleteReflection">Delete Reflection</button></div>
+</form>
+</dialog>
+<nav aria-label="App navigation"><button id="todayTab" class="active">â£ Today</button><button id="progressTab">â¥ Progress</button></nav>
 <script>
-const colors = [
-  "#79b98a",
-  "#e5cd55",
-  "#eaa05d",
-  "#d76c77"
+const $=id=>document.getElementById(id);
+const colors=['#79b98a','#e5cd55','#eaa05d','#d76c77','#d9d5de'];
+const names=['Green','Yellow','Orange','Red','Unrecorded'];
+const storageKey='characterGrowth_v2';
+let data={categories:[{id:'language',name:'My Language'}],history:{},reflections:{}};
+let storageError=false;
+try{
+  const saved=localStorage.getItem(storageKey);
+  if(saved){const p=JSON.parse(saved);if(!Array.isArray(p.categories)||!p.history||typeof p.history!=='object'||Array.isArray(p.history))throw Error('Invalid data');data=p;}
+  if(data.reflections===undefined)data.reflections={};
+  if(!data.reflections||typeof data.reflections!=='object'||Array.isArray(data.reflections))throw Error('Invalid reflections');
+}catch(e){storageError=true;}
+let page='today',period='month',anchor=new Date(),selectedDay=null,selectedId='',showArchived=false;
+function dateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function today(){return dateKey(new Date());}
+function dateAt(y,m,d=1){return new Date(y,m,d,12);}
+function fromKey(k){const [y,m,d]=k.split('-').map(Number);return dateAt(y,m-1,d);}
+function addDays(d,n){return dateAt(d.getFullYear(),d.getMonth(),d.getDate()+n);}
+function fmt(d,opts){return d.toLocaleDateString('en-US',opts);}
+let displayedDay=today();
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
+function btn(text,cls,action,disabled=false){const b=el('button',cls,text);b.type='button';b.disabled=disabled;b.onclick=action;return b;}
+function save(){
+  if(storageError){$('message').textContent='Unable to read storage. Existing records have not been overwritten.';return false;}
+  try{localStorage.setItem(storageKey,JSON.stringify(data));$('message').textContent='Progress saved on this device.';return true;}
+  catch(e){$('message').textContent='Unable to save. Latest changes may be lost.';return false;}
+}
+function recorded(id,k=today()){return data.history[k]?.[id]!==undefined;}
+function count(id,k=today()){return data.history[k]?.[id]??0;}
+function put(id,n){const k=today();data.history[k]??={};data.history[k][id]=Math.max(0,n);save();render();}
+function category(id){return data.categories.find(c=>c.id===id);}
+const reflectionFields=[
+ ['happened','What happened today?','Reflect on the struggles and victories you experienced.'],
+ ['triggers','What triggered my struggles?','Were there situations or patterns I noticed?'],
+ ['lesson','What did I learn?','What did I come to realize?'],
+ ['tomorrow','What can I work on tomorrow?','My intention for this character trait.'],
+ ['encouragement','Scripture or Motherâs Word','Words that encouraged me.']
 ];
-
-const names = [
-  "Green",
-  "Yellow",
-  "Orange",
-  "Red"
-];
-
-const storageKey = "characterGrowth_v2";
-
-let data = {
-  categories: [
-    { id: "language", name: "My Language" }
-  ],
-  history: {}
+let reflectionId=null,reflectionDay=null,initialReflection='';
+function reflection(id,k){return data.reflections?.[k]?.[id]||null;}
+function hasReflection(id,k){return reflectionFields.some(([key])=>Boolean(reflection(id,k)?.[key]?.trim()));}
+function readReflection(){return Object.fromEntries(reflectionFields.map(([key])=>[key,$('ref-'+key).value.trim()]));}
+function openReflection(id,k=today()){
+ const c=category(id);if(!c||k>today())return;
+ reflectionId=id;reflectionDay=k;
+ $('reflectionTitle').textContent=c.name+' â Reflection';
+ $('reflectionDate').textContent=fmt(fromKey(k),{dateStyle:'full'});
+ const n=count(id,k),r=recorded(id,k);
+ $('reflectionStatus').textContent=r?names[Math.min(n,3)]+' card Â· '+n+' card turns':'No card progress recorded for this day.';
+ $('reflectionStatus').style.background=r?colors[Math.min(n,3)]:'#e8daf1';
+ $('reflectionStatus').style.color='#26352b';
+ $('reflectionFields').replaceChildren();
+ const old=reflection(id,k)||{};
+ reflectionFields.forEach(([key,label,placeholder])=>{
+   const l=el('label','',label);l.htmlFor='ref-'+key;
+   const t=el('textarea');t.id='ref-'+key;t.rows=3;t.placeholder=placeholder;t.value=old[key]||'';
+   $('reflectionFields').append(l,t);
+ });
+ initialReflection=JSON.stringify(readReflection());
+ $('reflectionMessage').textContent='';
+ $('deleteReflection').hidden=!hasReflection(id,k);
+ $('reflectionDialog').showModal();
+}
+function closeReflection(){
+ if(JSON.stringify(readReflection())!==initialReflection&&!confirm('Discard unsaved reflection changes?'))return;
+ $('reflectionDialog').close();
+}
+function writeReflection(entry){
+ if(!category(reflectionId)){ $('reflectionMessage').textContent='This category no longer exists.';return; }
+ const previous=data.reflections;
+ const next={...(previous||{})};
+ const day={...(next[reflectionDay]||{})};
+ if(entry)day[reflectionId]=entry;else delete day[reflectionId];
+ if(Object.keys(day).length)next[reflectionDay]=day;else delete next[reflectionDay];
+ data.reflections=next;
+ if(!save()){data.reflections=previous;$('reflectionMessage').textContent='Unable to save. Your reflection is still here; please copy it somewhere safe before closing.';return;}
+ $('reflectionDialog').close();render();
+}
+$('reflectionForm').onsubmit=e=>{
+ e.preventDefault();const entry=readReflection();
+ if(!Object.values(entry).some(Boolean)){
+  if(hasReflection(reflectionId,reflectionDay)){$('reflectionMessage').textContent='Use Delete Reflection to remove an existing entry.';return;}
+  $('reflectionDialog').close();return;
+ }
+ writeReflection(entry);
 };
-
-let storageError = false;
-
-try {
-  const saved = localStorage.getItem(storageKey);
-
-  if (saved) {
-    const parsed = JSON.parse(saved);
-
-    if (!Array.isArray(parsed.categories) ||
-        !parsed.history ||
-        typeof parsed.history !== "object") {
-      throw new Error("Invalid saved data");
+$('closeReflection').onclick=closeReflection;
+$('cancelReflection').onclick=closeReflection;
+$('reflectionDialog').addEventListener('cancel',e=>{e.preventDefault();closeReflection();});
+$('deleteReflection').onclick=()=>{if(confirm('Permanently delete this reflection? Your card history will stay unchanged.'))writeReflection(null);};
+function changeCategory(id,action){
+  const c=category(id);if(!c)return;
+  if(action==='rename'){const name=prompt('Enter the new category name:',c.name);if(!name?.trim())return;c.name=name.trim().slice(0,80);}
+  if(action==='archive'){if(!confirm('Archive "'+c.name+'"? Your history will be preserved.'))return;c.archived=true;}
+  if(action==='restore')c.archived=false;
+  if(action==='delete'){
+    if(!confirm('Permanently delete "'+c.name+'" and all its saved history and reflections? This cannot be undone.'))return;
+    data.categories=data.categories.filter(x=>x.id!==id);
+    for(const k of Object.keys(data.history)){delete data.history[k][id];if(!Object.keys(data.history[k]).length)delete data.history[k];}
+    for(const k of Object.keys(data.reflections||{})){delete data.reflections[k][id];if(!Object.keys(data.reflections[k]).length)delete data.reflections[k];}
+  }
+  save();render();
+}
+function move(id,offset){
+  const active=data.categories.filter(c=>!c.archived);const i=active.findIndex(c=>c.id===id);const target=active[i+offset];if(i<0||!target)return;
+  const a=data.categories.indexOf(active[i]),b=data.categories.indexOf(target);[data.categories[a],data.categories[b]]=[data.categories[b],data.categories[a]];save();render();
+}
+function closeMenus(){document.querySelectorAll('.menu').forEach(m=>m.hidden=true);document.querySelectorAll('.menuButton').forEach(b=>b.setAttribute('aria-expanded','false'));}
+function renderToday(){
+  const root=$('cards');root.replaceChildren();const active=data.categories.filter(c=>!c.archived);
+  if(!active.length)root.append(el('p','muted','Add a character category to get started.'));
+  active.forEach((c,i)=>{
+    const n=count(c.id),r=recorded(c.id),level=Math.min(n,3),w=el('div','wrapper');
+    const card=btn(c.name+'\n\n'+names[level]+'\n\n'+n+' card turns\n\nTap to turn','card',()=>put(c.id,count(c.id)+1));card.style.background=colors[level];
+    const menu=el('div','menu');menu.hidden=true;
+    const dots=btn('â¢â¢â¢','menuButton',e=>{e.stopPropagation();const open=menu.hidden;closeMenus();menu.hidden=!open;dots.setAttribute('aria-expanded',String(open));});dots.setAttribute('aria-label','Manage '+c.name);dots.setAttribute('aria-expanded','false');
+    function item(label,action,disabled=false,cls=''){menu.append(btn(label,cls,e=>{e.stopPropagation();closeMenus();action();},disabled));}
+    item(hasReflection(c.id,today())?'Edit Reflection':'Write Reflection',()=>openReflection(c.id));item('Rename',()=>changeCategory(c.id,'rename'));item('Move Earlier',()=>move(c.id,-1),i===0);item('Move Later',()=>move(c.id,1),i===active.length-1);item('Archive',()=>changeCategory(c.id,'archive'));item('Delete',()=>changeCategory(c.id,'delete'),false,'danger');
+    w.append(card,dots,menu,btn('Undo Turn','small',()=>put(c.id,count(c.id)-1),n===0),btn(r?'â Day Recorded':'Record Green Day',r?'small recorded':'small',()=>put(c.id,count(c.id)),r),btn(hasReflection(c.id,today())?'â Reflection Saved':'Write Reflection','small',()=>openReflection(c.id)));root.append(w);
+  });
+  $('recordAll').disabled=!active.some(c=>!recorded(c.id));
+  const archived=data.categories.filter(c=>c.archived);$('archiveToggle').textContent=(showArchived?'Hide':'View')+' Archived Categories ('+archived.length+')';$('archivedSection').hidden=!showArchived;
+  const list=$('archivedList');list.replaceChildren();if(!archived.length)list.textContent='No archived categories.';
+  archived.forEach(c=>{const w=el('div','archivedItem');w.append(el('strong','',c.name),el('br'),btn('Restore','',()=>changeCategory(c.id,'restore')),btn('Delete','danger',()=>changeCategory(c.id,'delete')));list.append(w);});
+}
+$('addForm').onsubmit=e=>{e.preventDefault();const input=$('categoryName'),name=input.value.trim();if(!name)return;data.categories.push({id:crypto.randomUUID(),name,archived:false});input.value='';save();render();};
+$('recordAll').onclick=()=>{if(!confirm('Record all remaining unrecorded cards as green today?'))return;const k=today();data.history[k]??={};data.categories.forEach(c=>{if(!c.archived&&!recorded(c.id,k))data.history[k][c.id]=0;});save();render();};
+$('archiveToggle').onclick=()=>{showArchived=!showArchived;renderToday();};
+document.addEventListener('click',closeMenus);
+function bounds(p,d){
+  const y=d.getFullYear(),m=d.getMonth();
+  if(p==='week'){const start=addDays(d,-d.getDay());return [start,addDays(start,7)];}
+  if(p==='month')return [dateAt(y,m),dateAt(y,m+1)];
+  return [dateAt(y,0),dateAt(y+1,0)];
+}
+function daysBetween(start,end){const a=[];for(let d=start;d<end;d=addDays(d,1))a.push(d);return a;}
+function statFor(start,end,id){const s={total:0,tracked:0,missing:0,colors:[0,0,0,0]};for(const d of daysBetween(start,end)){const k=dateKey(d);if(k>today())continue;if(!recorded(id,k)){s.missing++;continue;}const n=count(id,k);s.total+=n;s.tracked++;s.colors[Math.min(n,3)]++;}return s;}
+function shift(n){const [start]=bounds(period,anchor);if(period==='week')return addDays(start,n*7);if(period==='month')return dateAt(start.getFullYear(),start.getMonth()+n);return dateAt(start.getFullYear()+n,0);}
+function calendar(start,end,mini=false){
+  const g=el('div','calendar');['S','M','T','W','T','F','S'].forEach(s=>g.append(el('div','weekday',s)));
+  for(let i=0;i<start.getDay();i++)g.append(el('div'));
+  for(const d of daysBetween(start,end)){
+    const k=dateKey(d),future=k>today(),r=!future&&recorded(selectedId,k),level=r?Math.min(count(selectedId,k),3):4;
+    const b=btn(String(d.getDate()),'day'+(future?' future':'')+(k===today()?' today':'')+(k===selectedDay?' selected':''),()=>{selectedDay=k;renderProgress();$('dayDetail')?.scrollIntoView({block:'nearest'});},future);
+    b.style.background=colors[level];const has=!future&&hasReflection(selectedId,k);if(has)b.classList.add('hasReflection');b.setAttribute('aria-label',fmt(d,{dateStyle:'full'})+', '+(future?'Future':names[level])+(has?', reflection saved':''));g.append(b);
+  }return g;
+}
+function statBox(label,value,color){const b=el('div','stat');if(color){const dot=el('span','dot');dot.style.background=color;b.append(dot);}b.append(document.createTextNode(label),el('strong','',value));return b;}
+function avg(s){return s.tracked?(s.total/s.tracked).toFixed(2):'â';}
+function renderProgress(){
+  const select=$('categorySelect');select.replaceChildren();
+  data.categories.forEach(c=>{const o=el('option','',c.name+(c.archived?' (Archived)':''));o.value=c.id;select.append(o);});
+  if(!category(selectedId))selectedId=data.categories[0]?.id||'';select.value=selectedId;
+  document.querySelectorAll('[data-period]').forEach(b=>{b.classList.toggle('active',b.dataset.period===period);b.setAttribute('aria-pressed',String(b.dataset.period===period));});
+  const root=$('progressContent');root.replaceChildren();if(!selectedId){root.append(el('p','muted','Add a category in Today to see your progress.'));return;}
+  const [start,end]=bounds(period,anchor);const range=el('div','range');
+  let title=period==='year'?String(start.getFullYear()):period==='month'?fmt(start,{month:'long',year:'numeric'}):fmt(start,{month:'short',day:'numeric',year:'numeric'})+' â '+fmt(addDays(end,-1),{month:'short',day:'numeric',year:'numeric'});
+  range.append(btn('â¹','',()=>{anchor=shift(-1);selectedDay=null;renderProgress();}),el('strong','',title),btn('âº','',()=>{anchor=shift(1);selectedDay=null;renderProgress();},dateKey(shift(1))>today()));root.append(range);
+  if(period==='year'){const y=el('div','yearGrid');for(let m=0;m<12;m++){const box=el('div','mini'),a=dateAt(start.getFullYear(),m),b=dateAt(start.getFullYear(),m+1);box.append(el('h3','',fmt(a,{month:'long'})),calendar(a,b,true));y.append(box);}root.append(y);}else root.append(calendar(start,end));
+  const legend=el('div','legend');names.forEach((n,i)=>{const span=el('span'),dot=el('i','dot');dot.style.background=colors[i];span.append(dot,document.createTextNode(n));legend.append(span);});root.append(legend,el('p','muted','A small purple dot means a reflection is saved. Tap a date to read or write one.'));
+  if(selectedDay){const detail=el('div','panel');detail.id='dayDetail';const r=recorded(selectedId,selectedDay),n=count(selectedId,selectedDay);detail.append(el('strong','',fmt(fromKey(selectedDay),{dateStyle:'full'})),el('p','',r?names[Math.min(n,3)]+' card Â· '+n+' card turns':'No progress recorded for this day.'));const entry=reflection(selectedId,selectedDay);
+    if(hasReflection(selectedId,selectedDay)){
+      const notes=el('div','reflectionNote');
+      reflectionFields.forEach(([key,label])=>{if(entry[key]?.trim())notes.append(el('strong','',label),el('p','',entry[key]));});detail.append(notes);
     }
-
-    data = parsed;
-  }
-} catch (error) {
-  storageError = true;
+    detail.append(btn(hasReflection(selectedId,selectedDay)?'Edit Reflection':'Write Reflection','primary',()=>openReflection(selectedId,selectedDay)));
+    root.append(detail);}
+  const s=statFor(start,end,selectedId);const panel=el('div','panel');panel.append(el('h3','','Period Summary'));const grid=el('div','stats');
+  s.colors.forEach((n,i)=>grid.append(statBox(names[i]+' days',n+(s.tracked?' Â· '+Math.round(n/s.tracked*100)+'%':''),colors[i])));
+  grid.append(statBox('Total card turns',s.total),statBox('Recorded days',s.tracked),statBox('Unrecorded days',s.missing,colors[4]),statBox('Turns per recorded day',avg(s)));panel.append(grid,el('p','muted','Percentages use recorded days only. Future days are excluded.'));root.append(panel);
+  const chart=el('div','panel');chart.append(el('h3','','Card Turns Over Time'));
+  const groups=[];
+  if(period==='year'){for(let m=0;m<12;m++){const a=dateAt(start.getFullYear(),m),b=dateAt(start.getFullYear(),m+1);if(dateKey(a)<=today())groups.push({label:fmt(a,{month:'short'}),s:statFor(a,b,selectedId)});}}
+  else {const step=period==='week'?1:7;for(let a=start;a<end&&dateKey(a)<=today();a=addDays(a,step)){const next=addDays(a,step),b=next<end?next:end;groups.push({label:period==='week'?fmt(a,{weekday:'short'}):a.getDate()+'â'+addDays(b,-1).getDate(),s:statFor(a,b,selectedId)});}}
+  const max=Math.max(1,...groups.map(g=>g.s.total));groups.forEach(g=>{const row=el('div','barRow'),track=el('div','track'),fill=el('div','fill');fill.style.width=(g.s.total/max*100)+'%';track.append(fill);row.append(el('span','',g.label),track,el('span','barValue',g.s.tracked?g.s.total+' / '+g.s.tracked+'d':'No data'));chart.append(row);});chart.append(el('p','muted','Turns / recorded days. Missing days are not counted as zero.'));root.append(chart);
+  const [prevStart,prevEnd]=bounds(period,shift(-1)),prev=statFor(prevStart,prevEnd,selectedId);const comparison=el('div','panel');comparison.append(el('h3','','Compared With Previous '+period[0].toUpperCase()+period.slice(1)));
+  if(s.tracked&&prev.tracked){const a=s.total/s.tracked,b=prev.total/prev.tracked;comparison.append(el('p','','Previous: '+avg(prev)+' Â· Current: '+avg(s)+' turns per recorded day'),el('p','',a<b?'Fewer turns per recorded day.':a>b?'More turns per recorded day.':'Same average turns per recorded day.'));if(b>0)comparison.append(el('p','',Math.round(Math.abs(a-b)/b*100)+'% '+(a<b?'lower':a>b?'higher':'change')));comparison.append(el('p','muted','Based on '+prev.tracked+' previous and '+s.tracked+' current recorded days.'));}else comparison.append(el('p','muted','Record days in both periods to see a comparison.'));root.append(comparison);
 }
-
-function today() {
-  const d = new Date();
-
-  return d.getFullYear() + "-" +
-    String(d.getMonth() + 1).padStart(2, "0") + "-" +
-    String(d.getDate()).padStart(2, "0");
-}
-
-let displayedDay = today();
-let showArchived = false;
-
-function save() {
-  const message = document.getElementById("message");
-
-  if (storageError) {
-    message.textContent =
-      "Unable to read existing storage. Saved data has not been overwritten.";
-    return;
-  }
-
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(data));
-
-    message.textContent =
-      "Progress saved on this device.";
-  } catch (error) {
-    message.textContent =
-      "Unable to save. Your latest changes may be lost.";
-  }
-}
-
-function getCount(id) {
-  return data.history[today()]?.[id] ?? 0;
-}
-
-function isRecorded(id) {
-  return data.history[today()]?.[id] !== undefined;
-}
-
-function setCount(id, count) {
-  const day = today();
-
-  if (!data.history[day]) {
-    data.history[day] = {};
-  }
-
-  data.history[day][id] = Math.max(0, count);
-
-  save();
-  render();
-}
-
-function renameCategory(id) {
-  const category = data.categories.find(c => c.id === id);
-
-  if (!category) return;
-
-  const name = prompt(
-    "Enter the new category name:",
-    category.name
-  );
-
-  if (name === null || !name.trim()) return;
-
-  category.name = name.trim().slice(0, 80);
-
-  save();
-  render();
-}
-
-function moveCategory(id, direction) {
-  const active = data.categories.filter(c => !c.archived);
-
-  const index = active.findIndex(c => c.id === id);
-  const target = index + direction;
-
-  if (index < 0 || target < 0 || target >= active.length) {
-    return;
-  }
-
-  const a = data.categories.findIndex(
-    c => c.id === active[index].id
-  );
-
-  const b = data.categories.findIndex(
-    c => c.id === active[target].id
-  );
-
-  [
-    data.categories[a],
-    data.categories[b]
-  ] = [
-    data.categories[b],
-    data.categories[a]
-  ];
-
-  save();
-  render();
-}
-
-function archiveCategory(id) {
-  const category = data.categories.find(c => c.id === id);
-
-  if (!category) return;
-
-  if (!confirm(
-    'Archive "' + category.name + '"?\n\n' +
-    "Your previous progress will be preserved."
-  )) return;
-
-  category.archived = true;
-
-  save();
-  render();
-}
-
-function restoreCategory(id) {
-  const category = data.categories.find(c => c.id === id);
-
-  if (!category) return;
-
-  category.archived = false;
-
-  save();
-  render();
-}
-
-function deleteCategory(id) {
-  const category = data.categories.find(c => c.id === id);
-
-  if (!category) return;
-
-  const confirmed = confirm(
-    'Permanently delete "' + category.name + '"?\n\n' +
-    "All saved history for this category will be deleted. " +
-    "This cannot be undone."
-  );
-
-  if (!confirmed) return;
-
-  data.categories = data.categories.filter(
-    c => c.id !== id
-  );
-
-  Object.keys(data.history).forEach(day => {
-    delete data.history[day][id];
-
-    if (Object.keys(data.history[day]).length === 0) {
-      delete data.history[day];
-    }
-  });
-
-  save();
-  render();
-}
-
-function closeMenus() {
-  document.querySelectorAll(".menu").forEach(menu => {
-    menu.hidden = true;
-  });
-
-  document.querySelectorAll(".menuButton").forEach(button => {
-    button.setAttribute("aria-expanded", "false");
-  });
-}
-
-function menuItem(menu, text, action, danger = false,
-                  disabled = false) {
-  const button = document.createElement("button");
-
-  button.textContent = text;
-  button.disabled = disabled;
-
-  if (danger) button.className = "danger";
-
-  button.onclick = event => {
-    event.stopPropagation();
-    closeMenus();
-    action();
-  };
-
-  menu.append(button);
-}
-
-function render() {
-  displayedDay = today();
-
-  document.getElementById("date").textContent =
-    new Date().toLocaleDateString("en-US", {
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-      year: "numeric"
-    });
-
-  const container = document.getElementById("cards");
-  container.replaceChildren();
-
-  const active = data.categories.filter(c => !c.archived);
-
-  active.forEach((category, index) => {
-    const count = getCount(category.id);
-    const level = Math.min(count, 3);
-    const recorded = isRecorded(category.id);
-
-    const wrapper = document.createElement("div");
-    wrapper.className = "wrapper";
-
-    const card = document.createElement("button");
-
-    card.className = "card";
-    card.style.background = colors[level];
-
-    card.textContent =
-      category.name + "\n\n" +
-      names[level] + "\n\n" +
-      count + " card turns\n\nTap to turn";
-
-    card.onclick = () => {
-      setCount(category.id, getCount(category.id) + 1);
-    };
-
-    const menuButton = document.createElement("button");
-
-    menuButton.className = "menuButton";
-    menuButton.textContent = "•••";
-    menuButton.setAttribute(
-      "aria-label",
-      "Manage " + category.name
-    );
-    menuButton.setAttribute("aria-expanded", "false");
-
-    const menu = document.createElement("div");
-
-    menu.className = "menu";
-    menu.hidden = true;
-
-    menuButton.onclick = event => {
-      event.stopPropagation();
-
-      const wasHidden = menu.hidden;
-
-      closeMenus();
-
-      menu.hidden = !wasHidden;
-
-      menuButton.setAttribute(
-        "aria-expanded",
-        String(wasHidden)
-      );
-    };
-
-    menu.onclick = event => event.stopPropagation();
-
-    menuItem(menu, "Rename", () =>
-      renameCategory(category.id));
-
-    menuItem(menu, "Move Earlier", () =>
-      moveCategory(category.id, -1),
-      false, index === 0);
-
-    menuItem(menu, "Move Later", () =>
-      moveCategory(category.id, 1),
-      false, index === active.length - 1);
-
-    menuItem(menu, "Archive", () =>
-      archiveCategory(category.id));
-
-    menuItem(menu, "Delete", () =>
-      deleteCategory(category.id), true);
-
-    const undo = document.createElement("button");
-
-    undo.className = "small";
-    undo.textContent = "Undo Turn";
-    undo.disabled = count === 0;
-
-    undo.onclick = () => {
-      setCount(category.id, getCount(category.id) - 1);
-    };
-
-    const record = document.createElement("button");
-
-    record.className = recorded ?
-      "small recorded" : "small";
-
-    record.textContent = recorded ?
-      "✓ Day Recorded" : "Record Green Day";
-
-    record.disabled = recorded;
-
-    record.onclick = () => {
-      setCount(category.id, getCount(category.id));
-    };
-
-    wrapper.append(
-      card,
-      menuButton,
-      menu,
-      undo,
-      record
-    );
-
-    container.append(wrapper);
-  });
-
-  document.getElementById("recordAll").disabled =
-    !active.some(c => !isRecorded(c.id));
-
-  renderArchived();
-}
-
-function renderArchived() {
-  const archived = data.categories.filter(c => c.archived);
-
-  const section = document.getElementById("archivedSection");
-  const list = document.getElementById("archivedList");
-  const toggle = document.getElementById("archiveToggle");
-
-  toggle.textContent =
-    (showArchived ? "Hide" : "View") +
-    " Archived Categories (" + archived.length + ")";
-
-  section.hidden = !showArchived;
-
-  list.replaceChildren();
-
-  if (archived.length === 0) {
-    list.textContent = "No archived categories.";
-    return;
-  }
-
-  archived.forEach(category => {
-    const item = document.createElement("div");
-    item.className = "archivedItem";
-
-    const title = document.createElement("strong");
-    title.textContent = category.name;
-
-    const row = document.createElement("div");
-
-    const restore = document.createElement("button");
-    restore.textContent = "Restore";
-
-    restore.onclick = () => {
-      restoreCategory(category.id);
-    };
-
-    const remove = document.createElement("button");
-    remove.textContent = "Delete";
-    remove.className = "danger";
-
-    remove.onclick = () => {
-      deleteCategory(category.id);
-    };
-
-    row.append(restore, remove);
-    item.append(title, row);
-    list.append(item);
-  });
-}
-
-document.getElementById("addForm")
-  .addEventListener("submit", event => {
-    event.preventDefault();
-
-    const input = document.getElementById("categoryName");
-    const name = input.value.trim();
-
-    if (!name) return;
-
-    data.categories.push({
-      id: crypto.randomUUID(),
-      name: name,
-      archived: false
-    });
-
-    input.value = "";
-
-    save();
-    render();
-  });
-
-document.getElementById("recordAll").onclick = () => {
-  if (!confirm(
-    "Record all remaining unrecorded cards as green today?"
-  )) return;
-
-  const day = today();
-
-  if (!data.history[day]) {
-    data.history[day] = {};
-  }
-
-  data.categories.forEach(category => {
-    if (!category.archived &&
-        data.history[day][category.id] === undefined) {
-      data.history[day][category.id] = 0;
-    }
-  });
-
-  save();
-  render();
-};
-
-document.getElementById("archiveToggle").onclick = () => {
-  showArchived = !showArchived;
-  renderArchived();
-};
-
-document.addEventListener("click", closeMenus);
-
-function checkDay() {
-  if (displayedDay !== today()) render();
-}
-
-window.addEventListener("focus", checkDay);
-
-document.addEventListener(
-  "visibilitychange",
-  checkDay
-);
-
-setInterval(checkDay, 1000);
-
-render();
-
-if (storageError) {
-  document.getElementById("message").textContent =
-    "Storage unavailable. Existing data has not been overwritten.";
-}
+$('categorySelect').onchange=e=>{selectedId=e.target.value;selectedDay=null;renderProgress();};
+document.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{period=b.dataset.period;selectedDay=null;renderProgress();});
+function render(){displayedDay=today();$('date').textContent=fmt(new Date(),{dateStyle:'full'});$('todayPage').hidden=page!=='today';$('progressPage').hidden=page!=='progress';$('todayTab').classList.toggle('active',page==='today');$('progressTab').classList.toggle('active',page==='progress');if(page==='today')renderToday();else renderProgress();}
+$('todayTab').onclick=()=>{page='today';render();window.scrollTo(0,0);};
+$('progressTab').onclick=()=>{page='progress';render();window.scrollTo(0,0);};
+function checkDay(){if(displayedDay!==today()){if(dateKey(anchor)===displayedDay)anchor=new Date();render();}}
+window.addEventListener('focus',checkDay);document.addEventListener('visibilitychange',checkDay);setInterval(checkDay,1000);
+window.addEventListener('storage',e=>{if(e.key===storageKey&&e.newValue){try{const p=JSON.parse(e.newValue);if(Array.isArray(p.categories)&&p.history){p.reflections??={};data=p;render();}}catch(err){}}});
+render();if(storageError)$('message').textContent='Storage unavailable. Existing records have not been overwritten.';
 </script>
-
 </body>
 </html>
