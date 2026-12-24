@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Character Growth</title>
-<meta name="app-version" content="5">
+<meta name="app-version" content="5.1">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f2e6fa;color:#79528f;font-family:Arial,sans-serif;text-align:center;padding:18px 18px calc(100px + env(safe-area-inset-bottom))}
@@ -21,7 +21,7 @@ input,select{width:100%;padding:13px;border:1px solid #c5a7da;border-radius:12px
 .small{width:100%;min-height:44px;margin-top:8px;font-size:13px;padding:8px 4px}
 .recorded:disabled{background:#ddeee1;color:#376c45;opacity:1}
 .primary,.secondary{width:100%;margin-top:12px;min-height:46px}.primary{background:#9266b5;color:white}.secondary{border:1px solid #c5a7da}
-.menuButton{position:absolute;right:7px;top:7px;background:#ffffff70;color:#26352b;width:44px;height:44px;padding:0;font-size:22px}
+.menuButton{position:absolute;right:7px;top:7px;background:#ffffff70;color:#26352b;width:44px;height:44px;padding:0;font-size:18px;white-space:nowrap;overflow:hidden;line-height:1}
 .menu{position:absolute;right:5px;top:54px;width:155px;max-width:100%;padding:6px;background:white;border-radius:12px;box-shadow:0 5px 20px #00000030;z-index:3}
 .menu button{display:block;width:100%;text-align:left;font-size:14px;padding:12px 8px}.danger{color:#b93848}
 .panel{background:#ffffffa8;border-radius:17px;padding:14px;margin:15px 0;overflow-wrap:anywhere}
@@ -64,7 +64,7 @@ textarea{font:inherit;width:100%;padding:12px;border:1px solid #c5a7da;border-ra
 </main>
 <dialog id="reflectionDialog" aria-labelledby="reflectionTitle">
 <form id="reflectionForm">
-<div class="refHeading"><h2 id="reflectionTitle">Character Reflection</h2><button type="button" id="closeReflection" aria-label="Close reflection">â</button></div>
+<div class="refHeading"><h2 id="reflectionTitle">Character Reflection</h2><button type="button" id="closeReflection" aria-label="Close reflection">&#10005;</button></div>
 <p id="reflectionDate" class="muted"></p>
 <div id="reflectionStatus" class="refStatus"></div>
 <p class="muted">All fields are optional. A reflection does not change your card color or record a green day.</p>
@@ -74,7 +74,7 @@ textarea{font:inherit;width:100%;padding:12px;border:1px solid #c5a7da;border-ra
 <div class="refActions"><button type="button" id="cancelReflection">Cancel</button><button type="button" class="danger" id="deleteReflection">Delete Reflection</button></div>
 </form>
 </dialog>
-<nav aria-label="App navigation"><button id="todayTab" class="active">â£ Today</button><button id="progressTab">â¥ Progress</button></nav>
+<nav aria-label="App navigation"><button id="todayTab" class="active">&#9635; Today</button><button id="progressTab">&#9637; Progress</button></nav>
 <script>
 const $=id=>document.getElementById(id);
 const colors=['#79b98a','#e5cd55','#eaa05d','#d76c77','#d9d5de'];
@@ -112,7 +112,7 @@ const reflectionFields=[
  ['triggers','What triggered my struggles?','Were there situations or patterns I noticed?'],
  ['lesson','What did I learn?','What did I come to realize?'],
  ['tomorrow','What can I work on tomorrow?','My intention for this character trait.'],
- ['encouragement','Scripture or Motherâs Word','Words that encouraged me.']
+ ['encouragement','Scripture or Mother\u2019s Word','Words that encouraged me.']
 ];
 let reflectionId=null,reflectionDay=null,initialReflection='';
 function reflection(id,k){return data.reflections?.[k]?.[id]||null;}
@@ -121,10 +121,10 @@ function readReflection(){return Object.fromEntries(reflectionFields.map(([key])
 function openReflection(id,k=today()){
  const c=category(id);if(!c||k>today())return;
  reflectionId=id;reflectionDay=k;
- $('reflectionTitle').textContent=c.name+' â Reflection';
+ $('reflectionTitle').textContent=c.name+' \u2014 Reflection';
  $('reflectionDate').textContent=fmt(fromKey(k),{dateStyle:'full'});
  const n=count(id,k),r=recorded(id,k);
- $('reflectionStatus').textContent=r?names[Math.min(n,3)]+' card Â· '+n+' card turns':'No card progress recorded for this day.';
+ $('reflectionStatus').textContent=r?names[Math.min(n,3)]+' card \u00b7 '+n+' card turns':'No card progress recorded for this day.';
  $('reflectionStatus').style.background=r?colors[Math.min(n,3)]:'#e8daf1';
  $('reflectionStatus').style.color='#26352b';
  $('reflectionFields').replaceChildren();
@@ -191,10 +191,10 @@ function renderToday(){
     const n=count(c.id),r=recorded(c.id),level=Math.min(n,3),w=el('div','wrapper');
     const card=btn(c.name+'\n\n'+names[level]+'\n\n'+n+' card turns\n\nTap to turn','card',()=>put(c.id,count(c.id)+1));card.style.background=colors[level];
     const menu=el('div','menu');menu.hidden=true;
-    const dots=btn('â¢â¢â¢','menuButton',e=>{e.stopPropagation();const open=menu.hidden;closeMenus();menu.hidden=!open;dots.setAttribute('aria-expanded',String(open));});dots.setAttribute('aria-label','Manage '+c.name);dots.setAttribute('aria-expanded','false');
+    const dots=btn('\u2022\u2022\u2022','menuButton',e=>{e.stopPropagation();const open=menu.hidden;closeMenus();menu.hidden=!open;dots.setAttribute('aria-expanded',String(open));});dots.setAttribute('aria-label','Manage '+c.name);dots.setAttribute('aria-expanded','false');
     function item(label,action,disabled=false,cls=''){menu.append(btn(label,cls,e=>{e.stopPropagation();closeMenus();action();},disabled));}
     item(hasReflection(c.id,today())?'Edit Reflection':'Write Reflection',()=>openReflection(c.id));item('Rename',()=>changeCategory(c.id,'rename'));item('Move Earlier',()=>move(c.id,-1),i===0);item('Move Later',()=>move(c.id,1),i===active.length-1);item('Archive',()=>changeCategory(c.id,'archive'));item('Delete',()=>changeCategory(c.id,'delete'),false,'danger');
-    w.append(card,dots,menu,btn('Undo Turn','small',()=>put(c.id,count(c.id)-1),n===0),btn(r?'â Day Recorded':'Record Green Day',r?'small recorded':'small',()=>put(c.id,count(c.id)),r),btn(hasReflection(c.id,today())?'â Reflection Saved':'Write Reflection','small',()=>openReflection(c.id)));root.append(w);
+    w.append(card,dots,menu,btn('Undo Turn','small',()=>put(c.id,count(c.id)-1),n===0),btn(r?'\u2713 Day Recorded':'Record Green Day',r?'small recorded':'small',()=>put(c.id,count(c.id)),r),btn(hasReflection(c.id,today())?'\u2713 Reflection Saved':'Write Reflection','small',()=>openReflection(c.id)));root.append(w);
   });
   $('recordAll').disabled=!active.some(c=>!recorded(c.id));
   const archived=data.categories.filter(c=>c.archived);$('archiveToggle').textContent=(showArchived?'Hide':'View')+' Archived Categories ('+archived.length+')';$('archivedSection').hidden=!showArchived;
@@ -224,7 +224,7 @@ function calendar(start,end,mini=false){
   }return g;
 }
 function statBox(label,value,color){const b=el('div','stat');if(color){const dot=el('span','dot');dot.style.background=color;b.append(dot);}b.append(document.createTextNode(label),el('strong','',value));return b;}
-function avg(s){return s.tracked?(s.total/s.tracked).toFixed(2):'â';}
+function avg(s){return s.tracked?(s.total/s.tracked).toFixed(2):'\u2014';}
 function renderProgress(){
   const select=$('categorySelect');select.replaceChildren();
   data.categories.forEach(c=>{const o=el('option','',c.name+(c.archived?' (Archived)':''));o.value=c.id;select.append(o);});
@@ -232,11 +232,11 @@ function renderProgress(){
   document.querySelectorAll('[data-period]').forEach(b=>{b.classList.toggle('active',b.dataset.period===period);b.setAttribute('aria-pressed',String(b.dataset.period===period));});
   const root=$('progressContent');root.replaceChildren();if(!selectedId){root.append(el('p','muted','Add a category in Today to see your progress.'));return;}
   const [start,end]=bounds(period,anchor);const range=el('div','range');
-  let title=period==='year'?String(start.getFullYear()):period==='month'?fmt(start,{month:'long',year:'numeric'}):fmt(start,{month:'short',day:'numeric',year:'numeric'})+' â '+fmt(addDays(end,-1),{month:'short',day:'numeric',year:'numeric'});
-  range.append(btn('â¹','',()=>{anchor=shift(-1);selectedDay=null;renderProgress();}),el('strong','',title),btn('âº','',()=>{anchor=shift(1);selectedDay=null;renderProgress();},dateKey(shift(1))>today()));root.append(range);
+  let title=period==='year'?String(start.getFullYear()):period==='month'?fmt(start,{month:'long',year:'numeric'}):fmt(start,{month:'short',day:'numeric',year:'numeric'})+' \u2013 '+fmt(addDays(end,-1),{month:'short',day:'numeric',year:'numeric'});
+  range.append(btn('\u2039','',()=>{anchor=shift(-1);selectedDay=null;renderProgress();}),el('strong','',title),btn('\u203a','',()=>{anchor=shift(1);selectedDay=null;renderProgress();},dateKey(shift(1))>today()));root.append(range);
   if(period==='year'){const y=el('div','yearGrid');for(let m=0;m<12;m++){const box=el('div','mini'),a=dateAt(start.getFullYear(),m),b=dateAt(start.getFullYear(),m+1);box.append(el('h3','',fmt(a,{month:'long'})),calendar(a,b,true));y.append(box);}root.append(y);}else root.append(calendar(start,end));
   const legend=el('div','legend');names.forEach((n,i)=>{const span=el('span'),dot=el('i','dot');dot.style.background=colors[i];span.append(dot,document.createTextNode(n));legend.append(span);});root.append(legend,el('p','muted','A small purple dot means a reflection is saved. Tap a date to read or write one.'));
-  if(selectedDay){const detail=el('div','panel');detail.id='dayDetail';const r=recorded(selectedId,selectedDay),n=count(selectedId,selectedDay);detail.append(el('strong','',fmt(fromKey(selectedDay),{dateStyle:'full'})),el('p','',r?names[Math.min(n,3)]+' card Â· '+n+' card turns':'No progress recorded for this day.'));const entry=reflection(selectedId,selectedDay);
+  if(selectedDay){const detail=el('div','panel');detail.id='dayDetail';const r=recorded(selectedId,selectedDay),n=count(selectedId,selectedDay);detail.append(el('strong','',fmt(fromKey(selectedDay),{dateStyle:'full'})),el('p','',r?names[Math.min(n,3)]+' card \u00b7 '+n+' card turns':'No progress recorded for this day.'));const entry=reflection(selectedId,selectedDay);
     if(hasReflection(selectedId,selectedDay)){
       const notes=el('div','reflectionNote');
       reflectionFields.forEach(([key,label])=>{if(entry[key]?.trim())notes.append(el('strong','',label),el('p','',entry[key]));});detail.append(notes);
@@ -244,15 +244,15 @@ function renderProgress(){
     detail.append(btn(hasReflection(selectedId,selectedDay)?'Edit Reflection':'Write Reflection','primary',()=>openReflection(selectedId,selectedDay)));
     root.append(detail);}
   const s=statFor(start,end,selectedId);const panel=el('div','panel');panel.append(el('h3','','Period Summary'));const grid=el('div','stats');
-  s.colors.forEach((n,i)=>grid.append(statBox(names[i]+' days',n+(s.tracked?' Â· '+Math.round(n/s.tracked*100)+'%':''),colors[i])));
+  s.colors.forEach((n,i)=>grid.append(statBox(names[i]+' days',n+(s.tracked?' \u00b7 '+Math.round(n/s.tracked*100)+'%':''),colors[i])));
   grid.append(statBox('Total card turns',s.total),statBox('Recorded days',s.tracked),statBox('Unrecorded days',s.missing,colors[4]),statBox('Turns per recorded day',avg(s)));panel.append(grid,el('p','muted','Percentages use recorded days only. Future days are excluded.'));root.append(panel);
   const chart=el('div','panel');chart.append(el('h3','','Card Turns Over Time'));
   const groups=[];
   if(period==='year'){for(let m=0;m<12;m++){const a=dateAt(start.getFullYear(),m),b=dateAt(start.getFullYear(),m+1);if(dateKey(a)<=today())groups.push({label:fmt(a,{month:'short'}),s:statFor(a,b,selectedId)});}}
-  else {const step=period==='week'?1:7;for(let a=start;a<end&&dateKey(a)<=today();a=addDays(a,step)){const next=addDays(a,step),b=next<end?next:end;groups.push({label:period==='week'?fmt(a,{weekday:'short'}):a.getDate()+'â'+addDays(b,-1).getDate(),s:statFor(a,b,selectedId)});}}
+  else {const step=period==='week'?1:7;for(let a=start;a<end&&dateKey(a)<=today();a=addDays(a,step)){const next=addDays(a,step),b=next<end?next:end;groups.push({label:period==='week'?fmt(a,{weekday:'short'}):a.getDate()+'\u2013'+addDays(b,-1).getDate(),s:statFor(a,b,selectedId)});}}
   const max=Math.max(1,...groups.map(g=>g.s.total));groups.forEach(g=>{const row=el('div','barRow'),track=el('div','track'),fill=el('div','fill');fill.style.width=(g.s.total/max*100)+'%';track.append(fill);row.append(el('span','',g.label),track,el('span','barValue',g.s.tracked?g.s.total+' / '+g.s.tracked+'d':'No data'));chart.append(row);});chart.append(el('p','muted','Turns / recorded days. Missing days are not counted as zero.'));root.append(chart);
   const [prevStart,prevEnd]=bounds(period,shift(-1)),prev=statFor(prevStart,prevEnd,selectedId);const comparison=el('div','panel');comparison.append(el('h3','','Compared With Previous '+period[0].toUpperCase()+period.slice(1)));
-  if(s.tracked&&prev.tracked){const a=s.total/s.tracked,b=prev.total/prev.tracked;comparison.append(el('p','','Previous: '+avg(prev)+' Â· Current: '+avg(s)+' turns per recorded day'),el('p','',a<b?'Fewer turns per recorded day.':a>b?'More turns per recorded day.':'Same average turns per recorded day.'));if(b>0)comparison.append(el('p','',Math.round(Math.abs(a-b)/b*100)+'% '+(a<b?'lower':a>b?'higher':'change')));comparison.append(el('p','muted','Based on '+prev.tracked+' previous and '+s.tracked+' current recorded days.'));}else comparison.append(el('p','muted','Record days in both periods to see a comparison.'));root.append(comparison);
+  if(s.tracked&&prev.tracked){const a=s.total/s.tracked,b=prev.total/prev.tracked;comparison.append(el('p','','Previous: '+avg(prev)+' \u00b7 Current: '+avg(s)+' turns per recorded day'),el('p','',a<b?'Fewer turns per recorded day.':a>b?'More turns per recorded day.':'Same average turns per recorded day.'));if(b>0)comparison.append(el('p','',Math.round(Math.abs(a-b)/b*100)+'% '+(a<b?'lower':a>b?'higher':'change')));comparison.append(el('p','muted','Based on '+prev.tracked+' previous and '+s.tracked+' current recorded days.'));}else comparison.append(el('p','muted','Record days in both periods to see a comparison.'));root.append(comparison);
 }
 $('categorySelect').onchange=e=>{selectedId=e.target.value;selectedDay=null;renderProgress();};
 document.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{period=b.dataset.period;selectedDay=null;renderProgress();});
