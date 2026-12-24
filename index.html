@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Character Growth</title>
-<meta name="app-version" content="6">
+<meta name="app-version" content="7">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f2e6fa;color:#79528f;font-family:Arial,sans-serif;text-align:center;padding:18px 18px calc(100px + env(safe-area-inset-bottom))}
@@ -41,12 +41,16 @@ textarea{font:inherit;width:100%;padding:12px;border:1px solid #c5a7da;border-ra
 .refStatus{background:#e8daf1;border-radius:12px;padding:12px;margin:10px 0;font-size:14px}
 .day{position:relative}.day.hasReflection::after{content:'';position:absolute;bottom:3px;right:3px;width:5px;height:5px;background:#53366a;border-radius:50%}.mini .day.hasReflection::after{width:3px;height:3px;bottom:1px;right:1px}
 .refActions{display:flex;gap:8px;margin-top:12px}.refActions button{flex:1}.reflectionNote{white-space:pre-wrap;text-align:left;font-size:14px}.reflectionNote strong{display:block;margin:12px 0 4px}.reflectionNote p{margin:0}
+nav button{flex:1;min-width:0;width:auto;max-width:180px;padding:12px 4px;font-size:14px}nav{gap:6px;padding-left:8px;padding-right:8px}
+#todayIntentions{text-align:left;border:1px solid #dcc7e9}#todayIntentions h3{margin:0 0 8px}#intentionsText{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0;color:#53366a}
+.searchFields{text-align:left;display:grid;gap:8px}.searchFields label{font-size:13px;font-weight:bold}.historyEntry{text-align:left}.historyEntry h3{margin:0 0 8px}.historyPreview{white-space:pre-wrap;overflow-wrap:anywhere}.historyEntry .secondary{margin-top:4px}
 </style>
 </head>
 <body>
 <main>
 <header><h1>My Character Growth</h1><p>A little better every day.</p><p id="date"></p></header>
 <section id="todayPage">
+<div class="panel" id="todayIntentions" hidden><h3>Today's Intentions</h3><p class="muted" id="intentionsSource"></p><p id="intentionsText"></p></div>
 <h2>Today's Character Cards</h2>
 <div id="cards"></div>
 <form id="addForm"><input id="categoryName" placeholder="Name your new category" aria-label="New category name" maxlength="80" required><button class="primary">+ Add Character Category</button></form>
@@ -59,6 +63,11 @@ textarea{font:inherit;width:100%;padding:12px;border:1px solid #c5a7da;border-ra
 <select id="categorySelect" aria-label="Choose a character category"></select>
 <div class="period" id="periodButtons"><button data-period="week">Week</button><button data-period="month">Month</button><button data-period="year">Year</button></div>
 <div id="progressContent"></div>
+</section>
+<section id="reflectionsPage" hidden>
+<h2>Reflection History</h2><p class="muted">Your daily reflections, all in one place.</p>
+<div class="panel searchFields"><label for="reflectionSearch">Search reflections</label><input id="reflectionSearch" type="search" placeholder="Search by keyword" autocomplete="off"><label for="historyDate">Filter by date (optional)</label><input id="historyDate" type="date"><button id="clearHistoryFilters" class="secondary" type="button">Clear Filters</button></div>
+<p id="historyCount" class="muted" role="status"></p><div id="reflectionHistory"></div>
 </section>
 <p id="message" role="status"></p>
 </main>
@@ -74,7 +83,7 @@ textarea{font:inherit;width:100%;padding:12px;border:1px solid #c5a7da;border-ra
 <div class="refActions"><button type="button" id="cancelReflection">Cancel</button><button type="button" class="danger" id="deleteReflection">Delete Reflection</button></div>
 </form>
 </dialog>
-<nav aria-label="App navigation"><button id="todayTab" class="active">&#9635; Today</button><button id="progressTab">&#9637; Progress</button></nav>
+<nav aria-label="App navigation"><button id="todayTab" class="active">&#9635; Today</button><button id="progressTab">&#9637; Progress</button><button id="reflectionsTab">Reflections</button></nav>
 <script>
 const $=id=>document.getElementById(id);
 const colors=['#79b98a','#e5cd55','#eaa05d','#d76c77','#d9d5de'];
@@ -190,7 +199,42 @@ function move(id,offset){
   const a=data.categories.indexOf(active[i]),b=data.categories.indexOf(target);[data.categories[a],data.categories[b]]=[data.categories[b],data.categories[a]];save();render();
 }
 function closeMenus(){document.querySelectorAll('.menu').forEach(m=>m.hidden=true);document.querySelectorAll('.menuButton').forEach(b=>b.setAttribute('aria-expanded','false'));}
+function renderIntentions(){
+  const previous=dateKey(addDays(fromKey(today()),-1));
+  const text=reflection(previous)?.tomorrow?.trim()||'';
+  $('todayIntentions').hidden=!text;
+  $('intentionsText').textContent=text;
+  $('intentionsSource').textContent='From your reflection on '+fmt(fromKey(previous),{month:'long',day:'numeric',year:'numeric'});
+}
+function renderReflectionHistory(){
+  const query=$('reflectionSearch').value.trim().toLocaleLowerCase(),filter=$('historyDate').value;
+  $('historyDate').max=today();
+  const dates=[...new Set([...Object.keys(data.dailyReflections||{}),...Object.keys(data.reflections||{})])].filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&k<=today()&&dateKey(fromKey(k))===k&&hasReflection(k)).sort().reverse();
+  const matches=dates.filter(k=>{
+    if(filter&&k!==filter)return false;
+    const text=[k,fmt(fromKey(k),{dateStyle:'full'}),...Object.values(reflection(k)||{}),...legacyFor(k).flatMap(([id,entry])=>[category(id)?.name||'',...Object.values(entry)])].join(' ').toLocaleLowerCase();
+    return !query||text.includes(query);
+  });
+  $('historyCount').textContent=matches.length+' of '+dates.length+' saved '+(dates.length===1?'day':'days');
+  const root=$('reflectionHistory');root.replaceChildren();
+  if(!matches.length){root.append(el('p','muted',dates.length?'No reflections match your search.':'Your saved daily reflections will appear here.'));return;}
+  matches.forEach(k=>{
+    const box=el('article','panel historyEntry'),entry=reflection(k)||{},notes=legacyFor(k);
+    box.append(el('h3','',fmt(fromKey(k),{dateStyle:'full'})));
+    const fields=reflectionFields.filter(([key])=>typeof entry[key]==='string'&&entry[key].trim());
+    const match=fields.find(([key])=>query&&entry[key].toLocaleLowerCase().includes(query));
+    const chosen=match||fields.find(([key])=>key==='realization')||fields[0];
+    if(chosen){const [key,label]=chosen;let preview=entry[key];if(preview.length>240){const pos=query?preview.toLocaleLowerCase().indexOf(query):-1;const start=pos>150?Math.max(0,pos-50):0;preview=(start?'...':'')+preview.slice(start,start+240)+(start+240<preview.length?'...':'');}box.append(el('strong','',label),el('p','historyPreview',preview));}
+    else if(notes.length)box.append(el('p','muted','Contains earlier category reflections.'));
+    box.append(btn('Open Reflection','secondary',()=>openReflection(k)));
+    root.append(box);
+  });
+}
+$('reflectionSearch').addEventListener('input',renderReflectionHistory);
+$('historyDate').addEventListener('change',renderReflectionHistory);
+$('clearHistoryFilters').onclick=()=>{$('reflectionSearch').value='';$('historyDate').value='';renderReflectionHistory();};
 function renderToday(){
+  renderIntentions();
   const root=$('cards');root.replaceChildren();const active=data.categories.filter(c=>!c.archived);
   if(!active.length)root.append(el('p','muted','Add a character category to get started.'));
   active.forEach((c,i)=>{
@@ -264,9 +308,10 @@ function renderProgress(){
 }
 $('categorySelect').onchange=e=>{selectedId=e.target.value;selectedDay=null;renderProgress();};
 document.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{period=b.dataset.period;selectedDay=null;renderProgress();});
-function render(){displayedDay=today();$('date').textContent=fmt(new Date(),{dateStyle:'full'});$('todayPage').hidden=page!=='today';$('progressPage').hidden=page!=='progress';$('todayTab').classList.toggle('active',page==='today');$('progressTab').classList.toggle('active',page==='progress');if(page==='today')renderToday();else renderProgress();}
+function render(){displayedDay=today();$('date').textContent=fmt(new Date(),{dateStyle:'full'});$('todayPage').hidden=page!=='today';$('progressPage').hidden=page!=='progress';$('reflectionsPage').hidden=page!=='reflections';$('reflectionsTab').classList.toggle('active',page==='reflections');$('todayTab').classList.toggle('active',page==='today');$('progressTab').classList.toggle('active',page==='progress');if(page==='today')renderToday();else if(page==='progress')renderProgress();else renderReflectionHistory();}
 $('todayTab').onclick=()=>{page='today';render();window.scrollTo(0,0);};
 $('progressTab').onclick=()=>{page='progress';render();window.scrollTo(0,0);};
+$('reflectionsTab').onclick=()=>{page='reflections';render();window.scrollTo(0,0);};
 function checkDay(){if(displayedDay!==today()){if(dateKey(anchor)===displayedDay)anchor=new Date();render();}}
 window.addEventListener('focus',checkDay);document.addEventListener('visibilitychange',checkDay);setInterval(checkDay,1000);
 window.addEventListener('storage',e=>{if(e.key===storageKey&&e.newValue){try{const p=JSON.parse(e.newValue);if(Array.isArray(p.categories)&&p.history){p.reflections??={};p.dailyReflections??={};data=p;render();}}catch(err){}}});
