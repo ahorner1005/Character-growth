@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Character Growth</title>
-<meta name="app-version" content="5.1">
+<meta name="app-version" content="6">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f2e6fa;color:#79528f;font-family:Arial,sans-serif;text-align:center;padding:18px 18px calc(100px + env(safe-area-inset-bottom))}
@@ -51,7 +51,7 @@ textarea{font:inherit;width:100%;padding:12px;border:1px solid #c5a7da;border-ra
 <div id="cards"></div>
 <form id="addForm"><input id="categoryName" placeholder="Name your new category" aria-label="New category name" maxlength="80" required><button class="primary">+ Add Character Category</button></form>
 <button class="secondary" id="recordAll">Record All Remaining Green Cards</button>
-<button class="secondary" id="archiveToggle">View Archived Categories</button>
+<div class="panel" id="dailyPanel"><h3>My Daily Reflection</h3><p class="muted">Reflect, realize and grow.</p><button class="primary" id="dailyButton">Write Daily Reflection</button><label for="reflectionPicker" class="muted" style="display:block;margin:15px 0 6px">Revisit a previous day</label><input type="date" id="reflectionPicker"><button class="secondary" id="openPastReflection">Open Selected Day</button></div><button class="secondary" id="archiveToggle">View Archived Categories</button>
 <div class="panel" id="archivedSection" hidden><h3>Archived Categories</h3><div id="archivedList"></div></div>
 </section>
 <section id="progressPage" hidden>
@@ -64,11 +64,11 @@ textarea{font:inherit;width:100%;padding:12px;border:1px solid #c5a7da;border-ra
 </main>
 <dialog id="reflectionDialog" aria-labelledby="reflectionTitle">
 <form id="reflectionForm">
-<div class="refHeading"><h2 id="reflectionTitle">Character Reflection</h2><button type="button" id="closeReflection" aria-label="Close reflection">&#10005;</button></div>
+<div class="refHeading"><h2 id="reflectionTitle">My Daily Reflection</h2><button type="button" id="closeReflection" aria-label="Close reflection">&#10005;</button></div>
 <p id="reflectionDate" class="muted"></p>
 <div id="reflectionStatus" class="refStatus"></div>
-<p class="muted">All fields are optional. A reflection does not change your card color or record a green day.</p>
-<div id="reflectionFields"></div>
+<p class="muted">All fields are optional. A reflection does not change your cards or record green days.</p>
+<div id="reflectionFields"></div><div id="legacyNotes" class="reflectionNote" hidden></div>
 <p id="reflectionMessage" class="muted" role="status"></p>
 <button class="primary" type="submit">Save Reflection</button>
 <div class="refActions"><button type="button" id="cancelReflection">Cancel</button><button type="button" class="danger" id="deleteReflection">Delete Reflection</button></div>
@@ -80,13 +80,15 @@ const $=id=>document.getElementById(id);
 const colors=['#79b98a','#e5cd55','#eaa05d','#d76c77','#d9d5de'];
 const names=['Green','Yellow','Orange','Red','Unrecorded'];
 const storageKey='characterGrowth_v2';
-let data={categories:[{id:'language',name:'My Language'}],history:{},reflections:{}};
+let data={categories:[{id:'language',name:'My Language'}],history:{},reflections:{},dailyReflections:{}};
 let storageError=false;
 try{
   const saved=localStorage.getItem(storageKey);
   if(saved){const p=JSON.parse(saved);if(!Array.isArray(p.categories)||!p.history||typeof p.history!=='object'||Array.isArray(p.history))throw Error('Invalid data');data=p;}
   if(data.reflections===undefined)data.reflections={};
   if(!data.reflections||typeof data.reflections!=='object'||Array.isArray(data.reflections))throw Error('Invalid reflections');
+  data.dailyReflections??={};
+  if(!data.dailyReflections||typeof data.dailyReflections!=='object'||Array.isArray(data.dailyReflections))throw Error('Invalid daily reflections');
 }catch(e){storageError=true;}
 let page='today',period='month',anchor=new Date(),selectedDay=null,selectedId='',showArchived=false;
 function dateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -108,35 +110,40 @@ function count(id,k=today()){return data.history[k]?.[id]??0;}
 function put(id,n){const k=today();data.history[k]??={};data.history[k][id]=Math.max(0,n);save();render();}
 function category(id){return data.categories.find(c=>c.id===id);}
 const reflectionFields=[
- ['happened','What happened today?','Reflect on the struggles and victories you experienced.'],
+ ['happened','How did I do spiritually today?','Reflect on your entire day, struggles and victories.'],
  ['triggers','What triggered my struggles?','Were there situations or patterns I noticed?'],
- ['lesson','What did I learn?','What did I come to realize?'],
- ['tomorrow','What can I work on tomorrow?','My intention for this character trait.'],
+ ['realization','What was my spiritual realization today?','What did I come to realize?'],
+ ['gratitude','What am I thankful to Father and Mother for?','Record blessings and moments of gratitude.'],
+ ['tomorrow','What are my goals for tomorrow?','What do I want to work on tomorrow?'],
  ['encouragement','Scripture or Mother\u2019s Word','Words that encouraged me.']
 ];
-let reflectionId=null,reflectionDay=null,initialReflection='';
-function reflection(id,k){return data.reflections?.[k]?.[id]||null;}
-function hasReflection(id,k){return reflectionFields.some(([key])=>Boolean(reflection(id,k)?.[key]?.trim()));}
+const legacyLabels={happened:'What happened today?',triggers:'Triggers',lesson:'What I learned',tomorrow:'Tomorrow',encouragement:'Encouragement'};
+let reflectionDay=null,initialReflection='';
+function reflection(k){return data.dailyReflections?.[k]||null;}
+function hasDaily(k){return reflectionFields.some(([key])=>Boolean(reflection(k)?.[key]?.trim()));}
+function legacyFor(k){return Object.entries(data.reflections?.[k]||{}).filter(([id,entry])=>entry&&Object.values(entry).some(v=>typeof v==='string'&&v.trim()));}
+function hasReflection(k){return hasDaily(k)||legacyFor(k).length>0;}
 function readReflection(){return Object.fromEntries(reflectionFields.map(([key])=>[key,$('ref-'+key).value.trim()]));}
-function openReflection(id,k=today()){
- const c=category(id);if(!c||k>today())return;
- reflectionId=id;reflectionDay=k;
- $('reflectionTitle').textContent=c.name+' \u2014 Reflection';
+function openReflection(k=today()){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||k>today()||dateKey(fromKey(k))!==k)return;
+ reflectionDay=k;
  $('reflectionDate').textContent=fmt(fromKey(k),{dateStyle:'full'});
- const n=count(id,k),r=recorded(id,k);
- $('reflectionStatus').textContent=r?names[Math.min(n,3)]+' card \u00b7 '+n+' card turns':'No card progress recorded for this day.';
- $('reflectionStatus').style.background=r?colors[Math.min(n,3)]:'#e8daf1';
- $('reflectionStatus').style.color='#26352b';
+ const status=$('reflectionStatus');status.replaceChildren(el('strong','','Character summary'));
+ const list=data.categories.filter(c=>(k===today()&&!c.archived)||recorded(c.id,k));
+ if(!list.length)status.append(el('p','muted','No card progress recorded for this day.'));
+ list.forEach(c=>{const r=recorded(c.id,k),n=count(c.id,k),row=el('div');row.style.marginTop='8px';const dot=el('span','dot');dot.style.background=colors[r?Math.min(n,3):4];row.append(dot,document.createTextNode(c.name+': '+(r?names[Math.min(n,3)]+' - '+n+' turns':'Not recorded')));status.append(row);});
  $('reflectionFields').replaceChildren();
- const old=reflection(id,k)||{};
+ const old=reflection(k)||{};
  reflectionFields.forEach(([key,label,placeholder])=>{
    const l=el('label','',label);l.htmlFor='ref-'+key;
    const t=el('textarea');t.id='ref-'+key;t.rows=3;t.placeholder=placeholder;t.value=old[key]||'';
    $('reflectionFields').append(l,t);
  });
+ const legacy=$('legacyNotes');legacy.replaceChildren();const entries=legacyFor(k);legacy.hidden=!entries.length;
+ if(entries.length){legacy.append(el('h3','','Previous category reflections'),el('p','muted','Saved in the earlier version; preserved here for reference.'));entries.forEach(([id,entry])=>{legacy.append(el('strong','',category(id)?.name||'Former category'));Object.entries(entry).forEach(([key,value])=>{if(typeof value==='string'&&value.trim())legacy.append(el('p','',(legacyLabels[key]||key)+': '+value));});});}
  initialReflection=JSON.stringify(readReflection());
  $('reflectionMessage').textContent='';
- $('deleteReflection').hidden=!hasReflection(id,k);
+ $('deleteReflection').hidden=!hasDaily(k);
  $('reflectionDialog').showModal();
 }
 function closeReflection(){
@@ -144,20 +151,17 @@ function closeReflection(){
  $('reflectionDialog').close();
 }
 function writeReflection(entry){
- if(!category(reflectionId)){ $('reflectionMessage').textContent='This category no longer exists.';return; }
- const previous=data.reflections;
+ const previous=data.dailyReflections;
  const next={...(previous||{})};
- const day={...(next[reflectionDay]||{})};
- if(entry)day[reflectionId]=entry;else delete day[reflectionId];
- if(Object.keys(day).length)next[reflectionDay]=day;else delete next[reflectionDay];
- data.reflections=next;
- if(!save()){data.reflections=previous;$('reflectionMessage').textContent='Unable to save. Your reflection is still here; please copy it somewhere safe before closing.';return;}
+ if(entry)next[reflectionDay]=entry;else delete next[reflectionDay];
+ data.dailyReflections=next;
+ if(!save()){data.dailyReflections=previous;$('reflectionMessage').textContent='Unable to save. Your reflection is still here; please copy it somewhere safe before closing.';return;}
  $('reflectionDialog').close();render();
 }
 $('reflectionForm').onsubmit=e=>{
  e.preventDefault();const entry=readReflection();
  if(!Object.values(entry).some(Boolean)){
-  if(hasReflection(reflectionId,reflectionDay)){$('reflectionMessage').textContent='Use Delete Reflection to remove an existing entry.';return;}
+  if(hasDaily(reflectionDay)){$('reflectionMessage').textContent='Use Delete Reflection to remove an existing entry.';return;}
   $('reflectionDialog').close();return;
  }
  writeReflection(entry);
@@ -165,7 +169,9 @@ $('reflectionForm').onsubmit=e=>{
 $('closeReflection').onclick=closeReflection;
 $('cancelReflection').onclick=closeReflection;
 $('reflectionDialog').addEventListener('cancel',e=>{e.preventDefault();closeReflection();});
-$('deleteReflection').onclick=()=>{if(confirm('Permanently delete this reflection? Your card history will stay unchanged.'))writeReflection(null);};
+$('deleteReflection').onclick=()=>{if(confirm('Permanently delete this daily reflection? Your card history and earlier category notes will stay unchanged.'))writeReflection(null);};
+$('dailyButton').onclick=()=>openReflection();
+$('openPastReflection').onclick=()=>openReflection($('reflectionPicker').value);
 function changeCategory(id,action){
   const c=category(id);if(!c)return;
   if(action==='rename'){const name=prompt('Enter the new category name:',c.name);if(!name?.trim())return;c.name=name.trim().slice(0,80);}
@@ -193,9 +199,11 @@ function renderToday(){
     const menu=el('div','menu');menu.hidden=true;
     const dots=btn('\u2022\u2022\u2022','menuButton',e=>{e.stopPropagation();const open=menu.hidden;closeMenus();menu.hidden=!open;dots.setAttribute('aria-expanded',String(open));});dots.setAttribute('aria-label','Manage '+c.name);dots.setAttribute('aria-expanded','false');
     function item(label,action,disabled=false,cls=''){menu.append(btn(label,cls,e=>{e.stopPropagation();closeMenus();action();},disabled));}
-    item(hasReflection(c.id,today())?'Edit Reflection':'Write Reflection',()=>openReflection(c.id));item('Rename',()=>changeCategory(c.id,'rename'));item('Move Earlier',()=>move(c.id,-1),i===0);item('Move Later',()=>move(c.id,1),i===active.length-1);item('Archive',()=>changeCategory(c.id,'archive'));item('Delete',()=>changeCategory(c.id,'delete'),false,'danger');
-    w.append(card,dots,menu,btn('Undo Turn','small',()=>put(c.id,count(c.id)-1),n===0),btn(r?'\u2713 Day Recorded':'Record Green Day',r?'small recorded':'small',()=>put(c.id,count(c.id)),r),btn(hasReflection(c.id,today())?'\u2713 Reflection Saved':'Write Reflection','small',()=>openReflection(c.id)));root.append(w);
+    item('Rename',()=>changeCategory(c.id,'rename'));item('Move Earlier',()=>move(c.id,-1),i===0);item('Move Later',()=>move(c.id,1),i===active.length-1);item('Archive',()=>changeCategory(c.id,'archive'));item('Delete',()=>changeCategory(c.id,'delete'),false,'danger');
+    w.append(card,dots,menu,btn('Undo Turn','small',()=>put(c.id,count(c.id)-1),n===0),btn(r?'\u2713 Day Recorded':'Record Green Day',r?'small recorded':'small',()=>put(c.id,count(c.id)),r));root.append(w);
   });
+  $('dailyButton').textContent=hasDaily(today())?'Edit Daily Reflection':'Write Daily Reflection';
+  $('reflectionPicker').max=today();if(!$('reflectionPicker').value||$('reflectionPicker').value>today())$('reflectionPicker').value=today();
   $('recordAll').disabled=!active.some(c=>!recorded(c.id));
   const archived=data.categories.filter(c=>c.archived);$('archiveToggle').textContent=(showArchived?'Hide':'View')+' Archived Categories ('+archived.length+')';$('archivedSection').hidden=!showArchived;
   const list=$('archivedList');list.replaceChildren();if(!archived.length)list.textContent='No archived categories.';
@@ -220,7 +228,7 @@ function calendar(start,end,mini=false){
   for(const d of daysBetween(start,end)){
     const k=dateKey(d),future=k>today(),r=!future&&recorded(selectedId,k),level=r?Math.min(count(selectedId,k),3):4;
     const b=btn(String(d.getDate()),'day'+(future?' future':'')+(k===today()?' today':'')+(k===selectedDay?' selected':''),()=>{selectedDay=k;renderProgress();$('dayDetail')?.scrollIntoView({block:'nearest'});},future);
-    b.style.background=colors[level];const has=!future&&hasReflection(selectedId,k);if(has)b.classList.add('hasReflection');b.setAttribute('aria-label',fmt(d,{dateStyle:'full'})+', '+(future?'Future':names[level])+(has?', reflection saved':''));g.append(b);
+    b.style.background=colors[level];const has=!future&&hasReflection(k);if(has)b.classList.add('hasReflection');b.setAttribute('aria-label',fmt(d,{dateStyle:'full'})+', '+(future?'Future':names[level])+(has?', reflection saved':''));g.append(b);
   }return g;
 }
 function statBox(label,value,color){const b=el('div','stat');if(color){const dot=el('span','dot');dot.style.background=color;b.append(dot);}b.append(document.createTextNode(label),el('strong','',value));return b;}
@@ -235,13 +243,13 @@ function renderProgress(){
   let title=period==='year'?String(start.getFullYear()):period==='month'?fmt(start,{month:'long',year:'numeric'}):fmt(start,{month:'short',day:'numeric',year:'numeric'})+' \u2013 '+fmt(addDays(end,-1),{month:'short',day:'numeric',year:'numeric'});
   range.append(btn('\u2039','',()=>{anchor=shift(-1);selectedDay=null;renderProgress();}),el('strong','',title),btn('\u203a','',()=>{anchor=shift(1);selectedDay=null;renderProgress();},dateKey(shift(1))>today()));root.append(range);
   if(period==='year'){const y=el('div','yearGrid');for(let m=0;m<12;m++){const box=el('div','mini'),a=dateAt(start.getFullYear(),m),b=dateAt(start.getFullYear(),m+1);box.append(el('h3','',fmt(a,{month:'long'})),calendar(a,b,true));y.append(box);}root.append(y);}else root.append(calendar(start,end));
-  const legend=el('div','legend');names.forEach((n,i)=>{const span=el('span'),dot=el('i','dot');dot.style.background=colors[i];span.append(dot,document.createTextNode(n));legend.append(span);});root.append(legend,el('p','muted','A small purple dot means a reflection is saved. Tap a date to read or write one.'));
-  if(selectedDay){const detail=el('div','panel');detail.id='dayDetail';const r=recorded(selectedId,selectedDay),n=count(selectedId,selectedDay);detail.append(el('strong','',fmt(fromKey(selectedDay),{dateStyle:'full'})),el('p','',r?names[Math.min(n,3)]+' card \u00b7 '+n+' card turns':'No progress recorded for this day.'));const entry=reflection(selectedId,selectedDay);
-    if(hasReflection(selectedId,selectedDay)){
+  const legend=el('div','legend');names.forEach((n,i)=>{const span=el('span'),dot=el('i','dot');dot.style.background=colors[i];span.append(dot,document.createTextNode(n));legend.append(span);});root.append(legend,el('p','muted','A small purple dot marks a day with a reflection. The same daily reflection is available from every category.'));
+  if(selectedDay){const detail=el('div','panel');detail.id='dayDetail';const r=recorded(selectedId,selectedDay),n=count(selectedId,selectedDay);detail.append(el('strong','',fmt(fromKey(selectedDay),{dateStyle:'full'})),el('p','',r?names[Math.min(n,3)]+' card \u00b7 '+n+' card turns':'No progress recorded for this day.'));const entry=reflection(selectedDay);
+    if(hasDaily(selectedDay)){
       const notes=el('div','reflectionNote');
       reflectionFields.forEach(([key,label])=>{if(entry[key]?.trim())notes.append(el('strong','',label),el('p','',entry[key]));});detail.append(notes);
     }
-    detail.append(btn(hasReflection(selectedId,selectedDay)?'Edit Reflection':'Write Reflection','primary',()=>openReflection(selectedId,selectedDay)));
+    detail.append(btn(hasDaily(selectedDay)?'Edit Daily Reflection':'Write Daily Reflection','primary',()=>openReflection(selectedDay)));
     root.append(detail);}
   const s=statFor(start,end,selectedId);const panel=el('div','panel');panel.append(el('h3','','Period Summary'));const grid=el('div','stats');
   s.colors.forEach((n,i)=>grid.append(statBox(names[i]+' days',n+(s.tracked?' \u00b7 '+Math.round(n/s.tracked*100)+'%':''),colors[i])));
@@ -261,7 +269,7 @@ $('todayTab').onclick=()=>{page='today';render();window.scrollTo(0,0);};
 $('progressTab').onclick=()=>{page='progress';render();window.scrollTo(0,0);};
 function checkDay(){if(displayedDay!==today()){if(dateKey(anchor)===displayedDay)anchor=new Date();render();}}
 window.addEventListener('focus',checkDay);document.addEventListener('visibilitychange',checkDay);setInterval(checkDay,1000);
-window.addEventListener('storage',e=>{if(e.key===storageKey&&e.newValue){try{const p=JSON.parse(e.newValue);if(Array.isArray(p.categories)&&p.history){p.reflections??={};data=p;render();}}catch(err){}}});
+window.addEventListener('storage',e=>{if(e.key===storageKey&&e.newValue){try{const p=JSON.parse(e.newValue);if(Array.isArray(p.categories)&&p.history){p.reflections??={};p.dailyReflections??={};data=p;render();}}catch(err){}}});
 render();if(storageError)$('message').textContent='Storage unavailable. Existing records have not been overwritten.';
 </script>
 </body>
